@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.2.2
+// @version      1.3.0
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -348,7 +348,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.2.2",
+    version: "1.3.0",
     copyright: "© 2026 VAH",
   };
 
@@ -456,67 +456,113 @@
   const VAH_DEVICE_KEY = "vahDeviceId";
 
   // 常见 OpenAI 兼容模型服务商预设（用户仍可自由修改 Base URL 与模型名称）
+  // 服务商预设：按 2026-12 各服务商官方文档更新 Base URL 与默认模型
   const AI_PROVIDERS = {
     deepseek: {
       name: "DeepSeek",
-      baseUrl: "https://api.deepseek.com/v1",
-      defaultModel: "deepseek-chat",
-      models: ["deepseek-chat", "deepseek-reasoner"],
+      baseUrl: "https://api.deepseek.com",
+      defaultModel: "deepseek-flash",
+      models: ["deepseek-flash", "deepseek-v4-pro"],
     },
     openai: {
       name: "OpenAI",
       baseUrl: "https://api.openai.com/v1",
-      defaultModel: "gpt-4o-mini",
-      models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1", "gpt-3.5-turbo"],
+      defaultModel: "gpt-6-luna",
+      models: [
+        "gpt-6-luna",
+        "gpt-6.3-astra",
+        "gpt-6.2-sol",
+        "gpt-6.1-terra",
+        "gpt-5.4-mini",
+      ],
+    },
+    gemini: {
+      name: "Google Gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+      defaultModel: "gemini-4-hydrogen",
+      models: [
+        "gemini-4-hydrogen",
+        "gemini-4-neon",
+        "gemini-4-carbon",
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+      ],
     },
     qwen: {
       name: "通义千问 / 阿里百炼",
       baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-      defaultModel: "qwen-plus",
-      models: ["qwen-plus", "qwen-turbo", "qwen-max", "qwen-long"],
+      defaultModel: "qwen3.7-plus",
+      models: [
+        "qwen3.7-plus",
+        "qwen3.8-flash",
+        "qwen4-max",
+        "qwen3.8-max",
+        "qwen3.7-max",
+        "qwen3.7-flash",
+      ],
     },
     kimi: {
       name: "Kimi / 月之暗面",
       baseUrl: "https://api.moonshot.cn/v1",
-      defaultModel: "moonshot-v1-8k",
-      models: ["moonshot-v1-8k", "moonshot-v1-32k", "kimi-latest"],
+      defaultModel: "kimi-k3.1-pro",
+      models: ["kimi-k3.1-pro", "kimi-k3.1-pro-highspeed", "kimi-k3"],
     },
     zhipu: {
       name: "智谱 GLM",
       baseUrl: "https://open.bigmodel.cn/api/paas/v4",
-      defaultModel: "glm-4-flash",
-      models: ["glm-4-flash", "glm-4-plus", "glm-4-air", "glm-4"],
+      defaultModel: "glm-5.3-flash",
+      models: ["glm-5.3-flash", "glm-5.4", "glm-5.3", "glm-5.3-flashx"],
     },
     siliconflow: {
       name: "硅基流动 SiliconFlow",
       baseUrl: "https://api.siliconflow.cn/v1",
-      defaultModel: "Qwen/Qwen2.5-7B-Instruct",
+      defaultModel: "deepseek-ai/DeepSeek-V4-Flash",
       models: [
-        "Qwen/Qwen2.5-7B-Instruct",
-        "deepseek-ai/DeepSeek-V3",
-        "deepseek-ai/DeepSeek-R1",
+        "deepseek-ai/DeepSeek-V4-Flash",
+        "deepseek-ai/DeepSeek-V4-Pro",
+        "deepseek-ai/DeepSeek-V3.2",
+        "zai-org/GLM-5.2",
+        "Qwen/Qwen3.5-4B",
       ],
     },
     spark: {
-      name: "讯飞星火",
-      baseUrl: "https://spark-api-open.xf-yun.com/v1",
-      defaultModel: "lite",
-      models: ["lite", "generalv3.5", "4.0Ultra", "max-32k"],
+      name: "讯飞星火 / 星辰 MaaS",
+      baseUrl: "https://tokens.xf-yun.com/v1",
+      defaultModel: "deepseek-v41-flash",
+      models: [
+        "deepseek-v41-flash",
+        "glm-5.3",
+        "qwen38-flash-next-fp8",
+        "qwen38-27b",
+        "qwen36-35b-a3b",
+      ],
     },
     qianfan: {
       name: "百度千帆",
       baseUrl: "https://qianfan.baidubce.com/v2",
-      defaultModel: "ernie-speed-128k",
-      models: ["ernie-speed-128k", "ernie-4.0-turbo-8k", "ernie-3.5-8k"],
+      defaultModel: "ernie-5.5-flash-preview",
+      models: [
+        "ernie-5.5-flash-preview",
+        "ernie-light-dt-1.0",
+        "deepseek-v4.1-flash-1017",
+        "deepseek-v4-pro-0813",
+        "glm-5.4",
+      ],
     },
     volcengine: {
       name: "火山引擎（豆包 Ark）",
       baseUrl: "https://ark.cn-beijing.volces.com/api/v3",
-      defaultModel: "doubao-1-5-pro-32k-250115",
+      defaultModel: "doubao-seed-2-2-turbo-261215",
       models: [
-        "doubao-1-5-pro-32k-250115",
-        "doubao-1-5-lite-32k-250115",
-        "doubao-seed-1-6-250615",
+        "doubao-seed-2-2-turbo-261215",
+        "doubao-seed-evolving",
+        "doubao-seed-2-1-pro-260915",
+        "doubao-seed-2-1-lite-260915",
+        "doubao-seed-2-1-turbo-260628",
+        "deepseek-v4-1-flash-261214",
+        "glm-5-4-261123",
+        "kimi-k3-1-pro-261024",
       ],
     },
     custom: {
@@ -527,8 +573,121 @@
     },
   };
 
+  // 旧版预设兼容：仅当保存的 API 地址/模型仍是旧版预设默认值时自动迁移，不覆盖自定义配置
+  const LEGACY_AI_PRESETS = {
+    deepseek: {
+      baseUrls: ["https://api.deepseek.com/v1", "https://api.deepseek.com"],
+      models: {
+        "deepseek-chat": "deepseek-flash",
+        "deepseek-reasoner": "deepseek-v4-pro",
+      },
+    },
+    openai: {
+      baseUrls: ["https://api.openai.com/v1"],
+      models: { "gpt-4o-mini": "gpt-6-luna" },
+    },
+    kimi: {
+      baseUrls: ["https://api.moonshot.cn/v1"],
+      models: {
+        "moonshot-v1-8k": "kimi-k3.1-pro",
+        "kimi-latest": "kimi-k3.1-pro",
+      },
+    },
+    zhipu: {
+      baseUrls: ["https://open.bigmodel.cn/api/paas/v4"],
+      models: { "glm-4-flash": "glm-5.3-flash" },
+    },
+    siliconflow: {
+      baseUrls: ["https://api.siliconflow.cn/v1"],
+      models: { "Qwen/Qwen2.5-7B-Instruct": "deepseek-ai/DeepSeek-V4-Flash" },
+    },
+    spark: {
+      baseUrls: ["https://spark-api-open.xf-yun.com/v1"],
+      models: {
+        lite: "deepseek-v41-flash",
+        "generalv3.5": "deepseek-v41-flash",
+        "4.0Ultra": "deepseek-v41-flash",
+        "max-32k": "deepseek-v41-flash",
+      },
+    },
+    qianfan: {
+      baseUrls: ["https://qianfan.baidubce.com/v2"],
+      models: { "ernie-speed-128k": "ernie-5.5-flash-preview" },
+    },
+    volcengine: {
+      baseUrls: ["https://ark.cn-beijing.volces.com/api/v3"],
+      models: {
+        "doubao-1-5-pro-32k-250115": "doubao-seed-2-2-turbo-261215",
+        "doubao-1-5-lite-32k-250115": "doubao-seed-2-2-turbo-261215",
+        "doubao-seed-1-6-250615": "doubao-seed-2-2-turbo-261215",
+      },
+    },
+  };
+
+  function migrateLegacyAISettings(ai) {
+    const source = ai || {};
+    const key = source.provider;
+    const legacy =
+      key && AI_PROVIDERS[key] ? LEGACY_AI_PRESETS[key] : null;
+    if (!legacy) return source;
+    const preset = AI_PROVIDERS[key];
+    const normalize = (value) =>
+      String(value || "")
+        .trim()
+        .replace(/\/+$/, "");
+    const baseUrl = normalize(source.baseUrl);
+    const model = String(source.model || "").trim();
+    const legacyBases = (legacy.baseUrls || []).map(normalize);
+    const baseIsPreset = !!baseUrl && legacyBases.includes(baseUrl);
+    const presetBase = normalize(preset.baseUrl);
+    let nextBaseUrl = source.baseUrl || "";
+    let nextModel = source.model || "";
+
+    if (baseIsPreset) {
+      if (preset.baseUrl && baseUrl !== presetBase) {
+        nextBaseUrl = preset.baseUrl;
+      }
+      if (!model || (legacy.models && legacy.models[model])) {
+        nextModel =
+          (legacy.models && legacy.models[model]) ||
+          preset.defaultModel ||
+          "";
+      }
+    } else if (!baseUrl && model && legacy.models && legacy.models[model]) {
+      nextModel = legacy.models[model] || preset.defaultModel || "";
+    }
+    return Object.assign({}, source, {
+      baseUrl: nextBaseUrl,
+      model: nextModel,
+    });
+  }
+
+  function describeAIErrorMessage(message, status) {
+    const raw = String(message || "").trim();
+    const text = raw || `HTTP ${status || "错误"}`;
+    const balancePattern =
+      /insufficient[_\s-]*(?:balance|quota|funds)|balance[_\s-]*(?:is\s*)?(?:not enough|insufficient)|exceeded your current quota|billing|arrearage|account[_\s-]*(?:is\s*)?(?:overdue|suspended)|余额不足|欠费|请充值/i;
+    if (Number(status) === 402 || balancePattern.test(text)) {
+      return `${text}（提示：当前 API 账户余额或额度不足，请到服务商控制台充值/续费，或更换有可用额度的 API Key）`;
+    }
+    return text;
+  }
+
   const DEFAULT_AI_ROLE =
     "你是求职的应届生正在面对HR，回复需满足：20字内，编造专业对口/实习经验/证书任一岗位优势；被问个人信息或岗位条件，直接配合提供合理数据；全程积极真诚无拒绝言辞。";
+
+  function loadAISettingsFromStorage() {
+    return migrateLegacyAISettings({
+      provider: localStorage.getItem("aiProvider") || "deepseek",
+      baseUrl: localStorage.getItem("aiBaseUrl") || "",
+      apiKey: localStorage.getItem("aiApiKey") || "",
+      model: localStorage.getItem("aiModel") || "",
+      temperature: localStorage.getItem("aiTemperature") || "",
+      maxTokens:
+        parseInt(localStorage.getItem("aiMaxTokens") || "512", 10) || 512,
+      role: localStorage.getItem("aiRole") || DEFAULT_AI_ROLE,
+    });
+  }
 
   // 简历与投递数据相关常量
   const RESUME_STORAGE_KEY = "resumeLibrary";
@@ -8539,16 +8698,7 @@
       actionDelays: {
         click: parseInt(localStorage.getItem("clickDelay") || "130"),
       },
-      ai: {
-        provider: localStorage.getItem("aiProvider") || "deepseek",
-        baseUrl: localStorage.getItem("aiBaseUrl") || "",
-        apiKey: localStorage.getItem("aiApiKey") || "",
-        model: localStorage.getItem("aiModel") || "",
-        temperature: localStorage.getItem("aiTemperature") || "",
-        maxTokens:
-          parseInt(localStorage.getItem("aiMaxTokens") || "512", 10) || 512,
-        role: localStorage.getItem("aiRole") || DEFAULT_AI_ROLE,
-      },
+      ai: loadAISettingsFromStorage(),
       autoReply: getStoredJSON("autoReply", false),
       dynamicGreeting: getStoredJSON("dynamicGreeting", true),
       autoResumeOnMention: getStoredJSON("autoResumeOnMention", true),
@@ -11735,16 +11885,7 @@
     actionDelays: {
       click: parseInt(localStorage.getItem("clickDelay") || "130"),
     },
-    ai: {
-      provider: localStorage.getItem("aiProvider") || "deepseek",
-      baseUrl: localStorage.getItem("aiBaseUrl") || "",
-      apiKey: localStorage.getItem("aiApiKey") || "",
-      model: localStorage.getItem("aiModel") || "",
-      temperature: localStorage.getItem("aiTemperature") || "",
-      maxTokens:
-        parseInt(localStorage.getItem("aiMaxTokens") || "512", 10) || 512,
-      role: localStorage.getItem("aiRole") || DEFAULT_AI_ROLE,
-    },
+    ai: loadAISettingsFromStorage(),
 
     autoReply: JSON.parse(localStorage.getItem("autoReply") || "false"),
 
@@ -12261,7 +12402,7 @@
 
     const aiApiSetting = createSettingItem(
       "AI 模型接口（VIP）",
-      "使用你自己的 API Key 接入 OpenAI 兼容模型，支持 DeepSeek、通义千问、Kimi、智谱、硅基流动、讯飞星火、火山引擎（豆包）等常见服务商",
+      "使用你自己的 API Key 接入 OpenAI 兼容模型，支持 DeepSeek、OpenAI、Google Gemini、通义千问、Kimi、智谱、硅基流动、讯飞星火、百度千帆、火山引擎（豆包）等常见服务商（预设已按 2026-12 官方文档更新）",
       () => document.getElementById("ai-base-url-input")
     ).settingItem;
 
@@ -12297,7 +12438,7 @@
     aiModelInput.type = "text";
     aiModelInput.className = "bhp-input";
     aiModelInput.setAttribute("list", "ai-model-list");
-    aiModelInput.placeholder = "如 deepseek-chat";
+    aiModelInput.placeholder = "如 deepseek-flash";
     aiModelInput.autocomplete = "off";
     const aiModelList = document.createElement("datalist");
     aiModelList.id = "ai-model-list";
@@ -12313,7 +12454,7 @@
     aiBaseUrlInput.id = "ai-base-url-input";
     aiBaseUrlInput.type = "text";
     aiBaseUrlInput.className = "bhp-input";
-    aiBaseUrlInput.placeholder = "如 https://api.deepseek.com/v1";
+    aiBaseUrlInput.placeholder = "如 https://api.deepseek.com";
     aiBaseUrlInput.autocomplete = "off";
     aiBaseField.append(aiBaseLabel, aiBaseUrlInput);
 
@@ -12390,7 +12531,7 @@
     const aiHint = document.createElement("div");
     aiHint.className = "bhp-field-hint";
     aiHint.textContent =
-      "接口需兼容 OpenAI Chat Completions（Base URL 通常包含 /v1、/v2、/v3 或 /v4 等版本路径；火山引擎方舟可填写模型名或推理接入点 ID）。API Key 仅保存在本地浏览器，不会上传到 VAH 服务器。";
+      "接口需兼容 OpenAI Chat Completions（Base URL 以服务商文档为准，火山引擎方舟可填写模型名或推理接入点 ID）。服务商预设与默认模型会随版本更新，也可直接手动输入其他模型名称。API Key 仅保存在本地浏览器，不会上传到 VAH 服务器。";
 
     aiApiConfig.append(aiGrid, aiTestRow, aiHint);
     aiApiSetting.append(aiApiConfig);
@@ -14089,9 +14230,72 @@
         messages: Array.isArray(messages) ? messages : [],
         stream: false,
       };
-      const maxTokens = Number(options.maxTokens) || cfg.maxTokens;
-      if (maxTokens > 0) requestBody.max_tokens = maxTokens;
-      if (cfg.temperature !== null) requestBody.temperature = cfg.temperature;
+      const providerKey = cfg.provider;
+      const requestedMaxTokens = Number(options.maxTokens) || cfg.maxTokens;
+      // 新版模型普遍默认开启深度思考，思考 Token 也计入输出上限；
+      // 对始终思考或未关闭思考的预设预留足够额度，避免短回复/结构化 JSON 被思考耗尽。
+      const wideBudgetProviders = ["spark", "qianfan", "siliconflow"];
+      const alwaysThinking =
+        providerKey === "kimi" ||
+        providerKey === "gemini" ||
+        providerKey === "zhipu" ||
+        wideBudgetProviders.includes(providerKey) ||
+        (providerKey === "openai" &&
+          !/^(?:gpt-4|gpt-3\.5|gpt-6-luna|gpt-5\.(?:4|2|1))/i.test(
+            cfg.model
+          ));
+      const minThinkingTokens = wideBudgetProviders.includes(providerKey)
+        ? 2048
+        : 1024;
+      const maxTokens = Math.max(
+        1,
+        alwaysThinking
+          ? Math.max(requestedMaxTokens, minThinkingTokens)
+          : requestedMaxTokens
+      );
+      const completionTokenField =
+        providerKey === "openai" || providerKey === "kimi"
+          ? "max_completion_tokens"
+          : "max_tokens";
+      requestBody[completionTokenField] = maxTokens;
+
+      if (providerKey === "deepseek") {
+        requestBody.thinking = { type: "disabled" };
+      } else if (providerKey === "qwen") {
+        if (/^qwen(?:3|4|-plus|-flash|-turbo)/i.test(cfg.model)) {
+          requestBody.enable_thinking = false;
+        }
+      } else if (providerKey === "zhipu") {
+        if (/^glm-(?:[5-9])/i.test(cfg.model)) {
+          // GLM-5.x 强制思考，不能传 disabled，改用最低思考强度
+          requestBody.thinking = { type: "enabled" };
+          requestBody.reasoning_effort = "low";
+        }
+      } else if (providerKey === "volcengine") {
+        if (/^(?:doubao-seed|deepseek-v4|glm-5)/i.test(cfg.model)) {
+          requestBody.thinking = { type: "disabled" };
+        }
+      } else if (providerKey === "openai") {
+        if (/^(?:gpt-6-luna|gpt-5\.(?:4|2|1))/i.test(cfg.model)) {
+          requestBody.reasoning_effort = "none";
+        }
+      } else if (providerKey === "kimi") {
+        if (/^kimi-k3/i.test(cfg.model)) {
+          requestBody.reasoning_effort = "low";
+        }
+      } else if (providerKey === "gemini") {
+        if (/^gemini-(?:4|3\.)/i.test(cfg.model)) {
+          requestBody.reasoning_effort = "low";
+        }
+      }
+
+      const skipTemperature =
+        providerKey === "openai" ||
+        providerKey === "kimi" ||
+        providerKey === "gemini";
+      if (cfg.temperature !== null && !skipTemperature) {
+        requestBody.temperature = cfg.temperature;
+      }
 
       const payload = JSON.stringify(requestBody);
       const headers = {
@@ -14113,7 +14317,7 @@
           } catch (e) {
             // 保留 HTTP 状态信息
           }
-          throw new Error(message);
+          throw new Error(describeAIErrorMessage(message, status));
         }
         return this.parseResponseText(text);
       };
@@ -14183,7 +14387,7 @@
     async testConnection() {
       const reply = await this.chat(
         [{ role: "user", content: "请只回复：OK" }],
-        { maxTokens: 16, timeout: 30000 }
+        { maxTokens: 1024, timeout: 30000 }
       );
       return this.cleanReply(reply) || "OK";
     },
