@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         智联海投助手
+// @name         AI-智联海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.1.0
+// @version      1.2.0
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -341,13 +341,13 @@
 
   // VAH 品牌与 VIP 配置：替换成你自己的购买链接和价格文案即可
   const BRAND = {
-    prefix: "智联",
-    name: "智联海投助手",
-    chatName: "智联智能聊天",
+    prefix: "AI-智联",
+    name: "AI-智联海投助手",
+    chatName: "AI-智联智能聊天",
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.1.0",
+    version: "1.2.0",
     copyright: "© 2026 VAH",
   };
 
@@ -357,7 +357,7 @@
       title: "同系列脚本",
       items: [
         {
-          name: "BOSS海投助手",
+          name: "AI-BOSS海投助手",
           desc: "BOSS直聘 · 液态玻璃 AI 求职工作台",
           links: [
             {
@@ -375,7 +375,7 @@
           ],
         },
         {
-          name: "智联海投助手",
+          name: "AI-智联海投助手",
           desc: "智联招聘 · 液态玻璃 AI 求职工作台",
           links: [
             {
@@ -449,17 +449,10 @@
     },
   };
 
-  // 离线激活码签名密钥（请勿公开；卡密生成器使用同一密钥）
-  // 运行时拼接还原，避免源码中出现完整明文；发布版本还会整体混淆加密
-  const ACTIVATION_SECRET = (() => {
-    const parts = ["RKBXdMV3", "UDrtU63y", "9ysCuUbd", "5nhomazs"];
-    return parts.map((part) => part.split("").reverse().join("")).join("");
-  })();
-  const KEY_FORMAT_VERSION = 2;
-  const KEY_PREFIX_V2 = "V2";
-  const MONTHLY_VALID_DAYS = 30;
-  const ACTIVATION_CONTEXT = "ZHP2";
-  const RECEIPT_PREFIX = "VAH-ZL-RECEIPT";
+  // 在线激活核销服务（Cloudflare Worker + D1）：卡密首次激活后即绑定当前设备并作废
+  const ACTIVATION_API_BASE = "https://vah-activation.dtvery666666.workers.dev";
+  const ACTIVATION_PRODUCT = "zhilian";
+  const VAH_DEVICE_KEY = "vahDeviceId";
 
   // 常见 OpenAI 兼容模型服务商预设（用户仍可自由修改 Base URL 与模型名称）
   const AI_PROVIDERS = {
@@ -7956,6 +7949,127 @@
   color: #ffffff !important;
   text-decoration: underline;
 }
+/* ---------- 标题栏适配 AI- 前缀与四个图标按钮 ---------- */
+#boss-pro-panel .bhp-header-actions {
+  gap: 6px !important;
+}
+#boss-pro-panel .bhp-header-actions .bhp-icon-btn {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+}
+#boss-pro-panel .bhp-header-actions .bhp-icon-btn svg {
+  width: 17px !important;
+  height: 17px !important;
+}
+#boss-pro-panel .bhp-brand {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+#boss-pro-panel .bhp-brand-text {
+  min-width: 0 !important;
+}
+#boss-pro-panel .bhp-brand-title {
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  font-size: 15px !important;
+}
+
+/* ---------- 实时动态：搜索 / 复制 / 放大 ---------- */
+#boss-pro-panel .bhp-console-head {
+  justify-content: flex-start !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+#boss-pro-panel .bhp-console-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#boss-pro-panel .bhp-log-search-input {
+  width: 148px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background-color: rgba(8, 24, 36, 0.4);
+  background-image: var(--bhp-glass-sheen);
+  color: #ffffff;
+  font-family: var(--bhp-font);
+  font-size: 11px;
+  outline: none;
+  box-shadow: var(--bhp-glass-edge);
+  transition: width 0.18s ease, border-color 0.18s ease;
+}
+#boss-pro-panel .bhp-log-search-input:focus {
+  width: 172px;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+#boss-pro-panel .bhp-log-search-input::placeholder {
+  color: rgba(255, 255, 255, 0.52);
+}
+#boss-pro-panel .bhp-log-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  cursor: pointer;
+  background: linear-gradient(45deg, transparent 44%, rgba(255,255,255,.75) 44%, rgba(255,255,255,.75) 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, rgba(255,255,255,.75) 44%, rgba(255,255,255,.75) 56%, transparent 56%);
+}
+#boss-pro-panel .bhp-log-tool-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background-color: rgba(255, 255, 255, 0.1);
+  background-image: var(--bhp-glass-sheen);
+  color: #ffffff !important;
+  font-family: var(--bhp-font);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: var(--bhp-glass-edge), 0 4px 12px -8px rgba(3, 14, 24, 0.5);
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+#boss-pro-panel .bhp-log-tool-btn:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.44);
+  transform: translateY(-1px);
+}
+#boss-pro-panel .bhp-log-tool-btn:active {
+  transform: translateY(0);
+}
+#boss-pro-panel #pro-log.boss-joblist-log,
+#boss-pro-panel #pro-log.boss-chat-log {
+  height: 320px;
+}
+#boss-pro-panel #pro-log .log-item.is-search-hidden {
+  display: none !important;
+}
+#boss-pro-panel #pro-log .log-item mark {
+  background: rgba(255, 224, 102, 0.3);
+  color: #fff7cc;
+  border-radius: 4px;
+  padding: 0 2px;
+  font-weight: 700;
+}
+#boss-pro-panel.bhp-log-focus .boss-joblist-controls,
+#boss-pro-panel.bhp-log-focus .boss-chat-controls,
+#boss-pro-panel.bhp-log-focus .bhp-stats {
+  display: none !important;
+}
+#boss-pro-panel.bhp-log-focus #pro-log.boss-joblist-log,
+#boss-pro-panel.bhp-log-focus #pro-log.boss-chat-log {
+  height: 430px !important;
+}
+
 /* 滚动条与焦点环 */
 #boss-pro-panel::-webkit-scrollbar-thumb,
 .bhp-modal-body::-webkit-scrollbar-thumb,
@@ -8460,7 +8574,7 @@
     },
 
     activation: {
-      isActivated: localStorage.getItem("activationStatus") === "true",
+      isActivated: false,
       activationCode: localStorage.getItem("activationCode") || "",
       cardKey: localStorage.getItem("cardKey") || "",
       activatedAt: localStorage.getItem("activationDate") || "",
@@ -9455,142 +9569,90 @@
     static gmFetch(url, options = {}) {
       return new Promise((resolve, reject) => {
         GM_xmlhttpRequest({
-          method: options.method || 'GET',
+          method: options.method || "GET",
           url: url,
           headers: options.headers || {},
+          data: options.data,
           timeout: options.timeout || CONFIG.API.TIMEOUT,
           onload: (response) => {
             resolve({
               ok: response.status >= 200 && response.status < 300,
               status: response.status,
+              responseText: response.responseText || "",
               json: async () => JSON.parse(response.responseText),
-              text: async () => response.responseText
+              text: async () => response.responseText,
             });
           },
           onerror: (error) => {
-            reject(new Error(`网络请求失败: ${error.message || 'Unknown error'}`));
+            const msg =
+              (error && (error.error || error.message)) || "Unknown error";
+            reject(new Error(`网络请求失败: ${msg}`));
           },
           ontimeout: () => {
-            reject(new Error('请求超时'));
-          }
+            reject(new Error("请求超时，请检查网络后重试"));
+          },
         });
       });
     }
 
-    static getUsedMonthlyKeys() {
+    static getDeviceId() {
       try {
-        const list = JSON.parse(localStorage.getItem("usedMonthlyKeys") || "[]");
-        return Array.isArray(list) ? list : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    static saveUsedMonthlyKeys(list) {
-      try {
-        localStorage.setItem("usedMonthlyKeys", JSON.stringify(list.slice(-100)));
-      } catch (e) {
-        // 忽略存储异常
-      }
-    }
-
-    static signText(text) {
-      return CryptoJS.HmacSHA256(String(text), ACTIVATION_SECRET)
-        .toString(CryptoJS.enc.Hex);
-    }
-
-    /**
-     * 校验卡密签名并解析卡密信息
-     * 新格式（v2，36 位）：V2 + 卡类型(M/P) + 发卡时间(base36, 8位) + 随机串(9位) + 签名(16位)
-     * 旧格式（v1，32 位）：卡类型(M/P) + 随机串(15位) + 签名(16位)
-     * @returns {{plan:"monthly"|"permanent", version:number, issuedAt:number, payload:string}|null}
-     */
-    static verifyCardKey(cardKey) {
-      const normalized = String(cardKey || "")
-        .trim()
-        .toUpperCase();
-      if (!normalized) return null;
-
-      if (/^V2[MP][A-Z0-9]{33}$/.test(normalized)) {
-        const payload = normalized.slice(0, 20);
-        const tag = normalized.slice(20);
-        const expected = this.signText(`${ACTIVATION_CONTEXT}|${payload}`)
-          .slice(0, 16)
-          .toUpperCase();
-        if (tag !== expected) return null;
-
-        const planFlag = payload.charAt(2);
-        if (planFlag !== "M" && planFlag !== "P") return null;
-
-        const issuedAtRaw = payload.slice(3, 11);
-        const issuedAt = parseInt(issuedAtRaw, 36);
-        if (!Number.isFinite(issuedAt) || issuedAt < Date.UTC(2024, 0, 1)) {
-          return null;
+        let id = localStorage.getItem(VAH_DEVICE_KEY);
+        if (!id || !/^[A-Za-z0-9_-]{8,80}$/.test(id)) {
+          const bytes = new Uint8Array(16);
+          if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+            crypto.getRandomValues(bytes);
+          } else {
+            for (let i = 0; i < bytes.length; i++) {
+              bytes[i] = Math.floor(Math.random() * 256);
+            }
+          }
+          const hex = Array.from(bytes)
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("");
+          id = "vahd_" + hex;
+          localStorage.setItem(VAH_DEVICE_KEY, id);
         }
-
-        return {
-          plan: planFlag === "M" ? "monthly" : "permanent",
-          version: KEY_FORMAT_VERSION,
-          issuedAt,
-          payload,
-        };
+        return id;
+      } catch (e) {
+        if (!this._memoryDeviceId) {
+          this._memoryDeviceId =
+            "vahd_" +
+            Math.random().toString(36).slice(2) +
+            Date.now().toString(36);
+        }
+        return this._memoryDeviceId;
       }
-
-      if (/^[A-Z0-9]{32}$/.test(normalized)) {
-        const payload = normalized.slice(0, 16);
-        const tag = normalized.slice(16);
-        const expected = this.signText(payload).slice(0, 16).toUpperCase();
-        if (tag !== expected) return null;
-
-        const planFlag = payload.charAt(0);
-        if (planFlag !== "M" && planFlag !== "P") return null;
-
-        return {
-          plan: planFlag === "M" ? "monthly" : "permanent",
-          version: 1,
-          issuedAt: 0,
-          payload,
-        };
-      }
-
-      return null;
     }
 
-    static getMonthlyExpiry(keyInfo) {
-      const now = Date.now();
-      if (keyInfo && keyInfo.version === KEY_FORMAT_VERSION) {
-        return keyInfo.issuedAt + VIP.monthlyDays * 24 * 60 * 60 * 1000;
+    static decodeLicensePayload(license) {
+      try {
+        const text = String(license || "").trim();
+        const idx = text.indexOf(".");
+        if (idx <= 0) return null;
+        const body = text.slice(0, idx);
+        const sig = text.slice(idx + 1);
+        if (!/^[0-9A-Fa-f]{32}$/.test(sig)) return null;
+        const b64 = body.replace(/-/g, "+").replace(/_/g, "/");
+        const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+        const bin = atob(padded);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const payload = JSON.parse(new TextDecoder().decode(bytes));
+        if (!payload || typeof payload !== "object") return null;
+        return payload;
+      } catch (e) {
+        return null;
       }
-      return now + VIP.monthlyDays * 24 * 60 * 60 * 1000;
-    }
-
-    static createReceipt({ cardKey, plan, activatedAt, expiresAt }) {
-      const base = `${cardKey}|${plan}|${activatedAt}|${expiresAt || ""}`;
-      const signature = this.signText(`${RECEIPT_PREFIX}|${base}`)
-        .slice(0, 16)
-        .toUpperCase();
-      return `${RECEIPT_PREFIX}|${base}|${signature}`;
-    }
-
-    static parseReceipt(receipt) {
-      const text = String(receipt || "");
-      const prefix = `${RECEIPT_PREFIX}|`;
-      if (!text.startsWith(prefix)) return null;
-      const parts = text.slice(prefix.length).split("|");
-      if (parts.length !== 5) return null;
-      const [cardKey, plan, activatedAt, expiresAt, signature] = parts;
-      const base = `${cardKey}|${plan}|${activatedAt}|${expiresAt}`;
-      const expected = this.signText(`${RECEIPT_PREFIX}|${base}`)
-        .slice(0, 16)
-        .toUpperCase();
-      if (signature !== expected) return null;
-      return { cardKey, plan, activatedAt, expiresAt };
     }
 
     static clearActivationStorage(localStorageRef = localStorage) {
       try {
         localStorageRef.setItem("activationStatus", "false");
+        localStorageRef.removeItem("activationLicense");
         localStorageRef.removeItem("activationReceipt");
+        localStorageRef.removeItem("activationLastVerifiedAt");
+        localStorageRef.removeItem("activationExpiresAt");
       } catch (e) {
         // 忽略存储异常
       }
@@ -9606,54 +9668,53 @@
           throw new Error("激活卡密格式有误");
         }
 
-        const keyInfo = this.verifyCardKey(normalized);
-        if (!keyInfo) {
-          throw new Error("激活码无效，请检查是否输入完整");
-        }
-
-        const plan = keyInfo.plan;
-        const now = Date.now();
-        let expiresAt = "";
-
-        if (plan === "monthly") {
-          if (keyInfo.version === KEY_FORMAT_VERSION) {
-            // 新格式月卡：有效期自发卡时间起算，避免通过清空本地缓存反复续期
-            expiresAt = new Date(this.getMonthlyExpiry(keyInfo)).toISOString();
-            if (new Date(expiresAt).getTime() <= now) {
-              throw new Error("该月卡激活码已过期，请购买新的激活码");
+        const deviceId = this.getDeviceId();
+        let payload = null;
+        try {
+          const response = await this.gmFetch(
+            `${ACTIVATION_API_BASE}/api/redeem`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              data: JSON.stringify({
+                cardKey: normalized,
+                deviceId,
+                product: ACTIVATION_PRODUCT,
+              }),
+              timeout: 15000,
             }
-          } else {
-            const used = this.getUsedMonthlyKeys();
-            const record = used.find((item) => item.key === normalized);
-
-            if (record) {
-              const recordExpiry = new Date(record.expiresAt).getTime();
-              if (Number.isFinite(recordExpiry) && recordExpiry > now) {
-                expiresAt = record.expiresAt;
-              } else {
-                throw new Error("该月卡激活码已过期，请购买新的激活码");
-              }
-            } else {
-              expiresAt = new Date(
-                now + VIP.monthlyDays * 24 * 60 * 60 * 1000
-              ).toISOString();
-              used.push({
-                key: normalized,
-                activatedAt: new Date(now).toISOString(),
-                expiresAt,
-              });
-              this.saveUsedMonthlyKeys(used);
-            }
+          );
+          let data = null;
+          try {
+            data = JSON.parse(response.responseText || "{}");
+          } catch (e) {
+            data = null;
           }
+          if (!response.ok || !data || !data.ok || !data.data) {
+            const message =
+              (data && data.message) || "激活失败，请稍后重试";
+            const error = new Error(message);
+            error.code = data && data.code;
+            throw error;
+          }
+          payload = data.data;
+        } catch (error) {
+          if (error && error.code) throw error;
+          throw new Error(
+            `无法连接激活服务器：${
+              error && error.message ? error.message : "请检查网络后重试"
+            }`
+          );
         }
 
-        const activatedAt = new Date(now).toISOString();
-        const receipt = this.createReceipt({
-          cardKey: normalized,
-          plan,
-          activatedAt,
-          expiresAt,
-        });
+        const plan = payload.plan === "monthly" ? "monthly" : "permanent";
+        const activatedAt = payload.activatedAt || new Date().toISOString();
+        const expiresAt = plan === "monthly" ? payload.expiresAt || "" : "";
+        const license = String(payload.license || "");
+        const licensePayload = this.decodeLicensePayload(license);
+        if (!license || !licensePayload || licensePayload.v !== 3) {
+          throw new Error("激活服务器返回异常，请稍后重试");
+        }
 
         state.activation.isActivated = true;
         state.activation.activatedAt = activatedAt;
@@ -9666,14 +9727,22 @@
         localStorage.setItem("activationDate", activatedAt);
         localStorage.setItem("cardKey", normalized);
         localStorage.setItem("activationPlan", plan);
-        localStorage.setItem("activationReceipt", receipt);
+        localStorage.setItem("activationLicense", license);
+        localStorage.setItem("activationLastVerifiedAt", String(Date.now()));
+        localStorage.removeItem("activationReceipt");
+        localStorage.removeItem("usedMonthlyKeys");
         if (expiresAt) {
           localStorage.setItem("activationExpiresAt", expiresAt);
         } else {
           localStorage.removeItem("activationExpiresAt");
         }
 
-        return { plan, expiresAt, version: keyInfo.version };
+        return {
+          plan,
+          expiresAt,
+          version: 3,
+          legacy: !!payload.legacy,
+        };
       } catch (error) {
         ErrorHandler.handle(error, "ActivationManager.activateWithCardKey");
         throw error;
@@ -9685,6 +9754,7 @@
         .trim()
         .toUpperCase();
       return (
+        /^V3[BZ][MP][A-Z0-9]{16}[0-9A-F]{16}$/.test(normalized) ||
         /^V2[MP][A-Z0-9]{33}$/.test(normalized) ||
         /^[A-Z0-9]{32}$/.test(normalized)
       );
@@ -9698,7 +9768,9 @@
         .toUpperCase();
       const storedPlan = localStorage.getItem("activationPlan") || "permanent";
       const expiresAt = localStorage.getItem("activationExpiresAt") || "";
-      const receiptRaw = localStorage.getItem("activationReceipt") || "";
+      const licenseRaw = String(
+        localStorage.getItem("activationLicense") || ""
+      ).trim();
 
       const invalidate = () => {
         state.activation.isActivated = false;
@@ -9708,56 +9780,35 @@
         return false;
       };
 
-      if (activationStatus !== "true" || !activationDate || !cardKey) {
+      if (activationStatus !== "true" || !cardKey || !licenseRaw) {
         state.activation.isActivated = false;
         return false;
       }
 
-      // 不再信任本地布尔标记：必须通过卡密签名校验
-      const keyInfo = this.verifyCardKey(cardKey);
-      if (!keyInfo || keyInfo.plan !== storedPlan) {
+      const payload = this.decodeLicensePayload(licenseRaw);
+      if (!payload || payload.v !== 3) {
         return invalidate();
       }
-
-      let receipt = this.parseReceipt(receiptRaw);
+      const deviceId = this.getDeviceId();
       if (
-        !receipt ||
-        receipt.cardKey !== cardKey ||
-        receipt.plan !== storedPlan
+        payload.p !== ACTIVATION_PRODUCT ||
+        payload.plan !== storedPlan ||
+        payload.d !== deviceId
       ) {
-        // 兼容旧版本已激活用户：卡密签名有效但尚无收据时补签收据
-        const migrated = this.createReceipt({
-          cardKey,
-          plan: storedPlan,
-          activatedAt: activationDate,
-          expiresAt,
-        });
-        try {
-          localStorage.setItem("activationReceipt", migrated);
-        } catch (e) {
-          return invalidate();
-        }
-        receipt = this.parseReceipt(migrated);
-        if (!receipt) return invalidate();
+        return invalidate();
       }
-
-      if (
-        receipt.activatedAt !== activationDate ||
-        (receipt.expiresAt || "") !== (expiresAt || "")
-      ) {
+      if ((payload.at || "") !== activationDate) {
         return invalidate();
       }
 
       if (storedPlan === "monthly") {
         const expiry = new Date(expiresAt).getTime();
-        const expectedExpiry = this.getMonthlyExpiry(keyInfo);
         if (
-          keyInfo.version === KEY_FORMAT_VERSION &&
-          Math.abs(expiry - expectedExpiry) > 60 * 1000
+          !expiresAt ||
+          !Number.isFinite(expiry) ||
+          expiry <= Date.now() ||
+          (payload.exp || "") !== expiresAt
         ) {
-          return invalidate();
-        }
-        if (!expiresAt || !Number.isFinite(expiry) || expiry <= Date.now()) {
           state.activation.isActivated = false;
           state.activation.plan = "monthly";
           state.activation.expiredAt = expiresAt;
@@ -9780,11 +9831,118 @@
       return true;
     }
 
+    static async verifyActivationOnline(options = {}) {
+      const force = !!options.force;
+      const license = localStorage.getItem("activationLicense") || "";
+      const cardKey = localStorage.getItem("cardKey") || "";
+      if (
+        !license ||
+        !cardKey ||
+        localStorage.getItem("activationStatus") !== "true"
+      ) {
+        return false;
+      }
+      const last = Number(localStorage.getItem("activationLastVerifiedAt") || 0);
+      const interval = 10 * 60 * 1000;
+      if (!force && Date.now() - last < interval) return true;
+
+      const deviceId = this.getDeviceId();
+      try {
+        const response = await this.gmFetch(
+          `${ACTIVATION_API_BASE}/api/verify`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            data: JSON.stringify({ license, deviceId }),
+            timeout: 10000,
+          }
+        );
+        let data = null;
+        try {
+          data = JSON.parse(response.responseText || "{}");
+        } catch (e) {
+          data = null;
+        }
+        if (response.ok && data && data.ok) {
+          localStorage.setItem("activationLastVerifiedAt", String(Date.now()));
+          if (data.data) {
+            if (data.data.plan === "monthly" && data.data.expiresAt) {
+              localStorage.setItem(
+                "activationExpiresAt",
+                data.data.expiresAt
+              );
+            }
+            if (data.data.activatedAt) {
+              localStorage.setItem("activationDate", data.data.activatedAt);
+            }
+          }
+          return true;
+        }
+        if (
+          data &&
+          data.ok === false &&
+          [400, 401, 403, 404].indexOf(response.status) >= 0
+        ) {
+          state.activation.isActivated = false;
+          this.clearActivationStorage();
+          if (typeof Core !== "undefined" && Core.log) {
+            Core.log(
+              `VIP 激活校验未通过：${
+                data.message || "请重新激活"
+              }，高级功能已锁定`
+            );
+          }
+          if (typeof showNotification === "function") {
+            showNotification(
+              data.message || "VIP 激活已失效，请重新激活",
+              "error"
+            );
+          }
+          return false;
+        }
+        return true;
+      } catch (error) {
+        // 网络异常时保留本地缓存许可证（离线宽限），下次刷新再校验
+        return true;
+      }
+    }
+
+    static async initializeActivation() {
+      // 兼容旧版本离线激活：若本地是旧版激活状态且没有新许可证，尝试向服务器首次核销迁移
+      const hasLicense = !!localStorage.getItem("activationLicense");
+      const legacyStatus = localStorage.getItem("activationStatus");
+      const legacyKey = String(localStorage.getItem("cardKey") || "")
+        .trim()
+        .toUpperCase();
+      if (!hasLicense && legacyStatus === "true" && legacyKey) {
+        try {
+          await this.activateWithCardKey(legacyKey);
+        } catch (error) {
+          if (error && error.code && error.code !== "bad_request") {
+            try {
+              localStorage.setItem("activationStatus", "false");
+              localStorage.removeItem("activationReceipt");
+            } catch (e) {
+              // 忽略存储异常
+            }
+          }
+        }
+      }
+      const active = this.checkActivationStatus();
+      if (active) {
+        this.verifyActivationOnline({ force: true }).catch(() => {});
+      }
+      return active;
+    }
+
     static refreshActivation() {
       const wasActive = !!state.activation.isActivated;
       const active = this.checkActivationStatus();
       if (wasActive && !active && typeof Core !== "undefined" && Core.log) {
         Core.log("VIP 激活校验未通过或已过期，高级功能已锁定");
+      }
+      if (active) {
+        this.verifyActivationOnline().catch(() => {});
       }
       return active;
     }
@@ -10820,8 +10978,49 @@
       const logConsoleState = document.createElement("span");
       logConsoleState.className = "bhp-console-state";
       logConsoleState.innerHTML = "<i></i>本地运行";
-      logConsoleHead.append(logConsoleTitle, logConsoleState);
+
+      const logTools = document.createElement("div");
+      logTools.className = "bhp-console-tools";
+      const logSearchInput = document.createElement("input");
+      logSearchInput.type = "search";
+      logSearchInput.className = "bhp-log-search-input";
+      logSearchInput.placeholder = "搜索动态...";
+      logSearchInput.title = "搜索实时动态";
+      logSearchInput.setAttribute("aria-label", "搜索实时动态");
+      logSearchInput.autocomplete = "off";
+      logSearchInput.spellcheck = false;
+      elements.logSearchInput = logSearchInput;
+
+      const logCopyBtn = document.createElement("button");
+      logCopyBtn.type = "button";
+      logCopyBtn.className = "bhp-log-tool-btn";
+      logCopyBtn.textContent = "复制";
+      logCopyBtn.title = "复制当前显示的动态";
+      elements.logCopyBtn = logCopyBtn;
+
+      const logExpandBtn = document.createElement("button");
+      logExpandBtn.type = "button";
+      logExpandBtn.className = "bhp-log-tool-btn";
+      logExpandBtn.textContent = "放大";
+      logExpandBtn.title = "放大动态面板";
+      elements.logExpandBtn = logExpandBtn;
+
+      logTools.append(logSearchInput, logCopyBtn, logExpandBtn);
+      logConsoleHead.append(logConsoleTitle, logConsoleState, logTools);
       logConsole.append(logConsoleHead, elements.log);
+
+      logSearchInput.addEventListener("input", () => {
+        this.applyLogSearchFilter(logSearchInput.value);
+      });
+      logSearchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && logSearchInput.value) {
+          logSearchInput.value = "";
+          this.applyLogSearchFilter("");
+          e.stopPropagation();
+        }
+      });
+      logCopyBtn.addEventListener("click", () => this.copyLogs());
+      logExpandBtn.addEventListener("click", () => this.toggleLogFocus());
 
       const footer = this._createFooter();
 
@@ -11307,6 +11506,110 @@
           ? "boss-joblist-log"
           : "boss-chat-log";
       return log;
+    },
+
+    applyLogSearchFilter(keyword) {
+      const logPanel = elements.log || document.querySelector("#pro-log");
+      if (!logPanel) return;
+      const query = String(keyword || "").trim();
+      const lower = query.toLowerCase();
+      const escapeHtml = (value) =>
+        String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      let matched = 0;
+      let total = 0;
+      Array.from(logPanel.querySelectorAll(".log-item")).forEach((item) => {
+        const raw = item.dataset.rawText || item.textContent || "";
+        if (!item.dataset.rawText) item.dataset.rawText = raw;
+        total++;
+        if (!query) {
+          item.classList.remove("is-search-hidden");
+          item.innerHTML = "";
+          item.textContent = raw;
+          return;
+        }
+        const idx = raw.toLowerCase().indexOf(lower);
+        if (idx < 0) {
+          item.classList.add("is-search-hidden");
+          return;
+        }
+        matched++;
+        item.classList.remove("is-search-hidden");
+        item.innerHTML =
+          escapeHtml(raw.slice(0, idx)) +
+          "<mark>" +
+          escapeHtml(raw.slice(idx, idx + query.length)) +
+          "</mark>" +
+          escapeHtml(raw.slice(idx + query.length));
+      });
+      if (elements.logSearchInput) {
+        elements.logSearchInput.title = query
+          ? `匹配 ${matched} / ${total} 条动态`
+          : "搜索实时动态";
+      }
+    },
+
+    copyLogs() {
+      const logPanel = elements.log || document.querySelector("#pro-log");
+      if (!logPanel) return;
+      const items = Array.from(logPanel.querySelectorAll(".log-item")).filter(
+        (el) => !el.classList.contains("is-search-hidden")
+      );
+      let text = items
+        .map((el) => el.dataset.rawText || el.textContent || "")
+        .join("\n");
+      if (!text && logPanel.classList.contains("is-comments")) {
+        text = (logPanel.innerText || "").trim();
+      }
+      if (!text) {
+        if (typeof showNotification === "function") {
+          showNotification("暂无可复制的动态", "error");
+        }
+        return;
+      }
+      const done = () => {
+        if (typeof showNotification === "function") {
+          showNotification(`已复制 ${items.length || 1} 条动态`, "success");
+        }
+      };
+      const fallback = () => {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          done();
+        } catch (e) {
+          if (typeof showNotification === "function") {
+            showNotification("复制失败，请手动选择复制", "error");
+          }
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallback);
+      } else {
+        fallback();
+      }
+    },
+
+    toggleLogFocus() {
+      const panel =
+        elements.panel || document.getElementById("boss-pro-panel");
+      if (!panel) return;
+      const expanded = panel.classList.toggle("bhp-log-focus");
+      if (elements.logExpandBtn) {
+        elements.logExpandBtn.textContent = expanded ? "还原" : "放大";
+        elements.logExpandBtn.title = expanded ? "还原面板" : "放大动态面板";
+      }
+      const logPanel = elements.log || document.querySelector("#pro-log");
+      if (logPanel) logPanel.scrollTop = logPanel.scrollHeight;
     },
 
     _createFooter() {
@@ -13150,7 +13453,7 @@
 
     const hintRow = document.createElement("div");
     hintRow.className = "bhp-vip-link-row";
-    hintRow.textContent = "购买后自动发放激活码，在上方输入即可激活";
+    hintRow.textContent = "购买后自动发放 36 位激活码，每个激活码仅限首次激活设备使用";
 
     body.append(badge, title, planGrid, divider, field, activateBtn, hintRow);
 
@@ -17548,6 +17851,7 @@
           logItem.classList.add("is-active");
         }
 
+        logItem.dataset.rawText = logEntry;
         logItem.textContent = logEntry;
         logPanel.appendChild(logItem);
 
@@ -17559,6 +17863,14 @@
           logPanel.firstElementChild.remove();
         }
 
+        if (
+          elements.logSearchInput &&
+          elements.logSearchInput.value.trim() &&
+          typeof UI !== "undefined" &&
+          UI.applyLogSearchFilter
+        ) {
+          UI.applyLogSearchFilter(elements.logSearchInput.value);
+        }
         logPanel.scrollTop = logPanel.scrollHeight;
       }
     },
@@ -17928,6 +18240,7 @@
         logPanel.classList.remove("is-comments");
         logPanel.innerHTML = "";
       }
+      if (elements.logSearchInput) elements.logSearchInput.value = "";
       Core.log(
         `今日投递已达上限（${getDailyApplyCount()}/${getDailyApplyLimit()}），请明天再试或调整上限`
       );
@@ -17981,6 +18294,7 @@
         logPanel.classList.remove("is-comments");
         logPanel.innerHTML = "";
       }
+      if (elements.logSearchInput) elements.logSearchInput.value = "";
 
       const startTime = new Date();
       const salaryLog =
@@ -18037,11 +18351,7 @@
       state.currentIndex = 0;
       updateDailyApplyDisplay();
 
-      if (location.pathname.includes("/jobs") && !state.limitReached) {
-        setTimeout(() => {
-          Core.loadAndDisplayComments();
-        }, 300);
-      }
+      // 停止后保留实时动态日志便于搜索与复盘；点击职位卡片时仍会切换显示公司评论
     }
   }
 
@@ -18510,7 +18820,7 @@
     try {
       APIInterceptor.init();
 
-      ActivationManager.checkActivationStatus();
+      await ActivationManager.initializeActivation();
 
       const midnight = new Date();
       midnight.setDate(midnight.getDate() + 1);
