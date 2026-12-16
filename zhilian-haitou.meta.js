@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         智联海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.0.0
+// @version      1.1.0
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -23,3 +23,4 @@
 // @require      https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js
 // @require      https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js
 // ==/UserScript==
+
