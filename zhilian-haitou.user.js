@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.3.0
+// @version      1.3.1
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -348,7 +348,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.3.0",
+    version: "1.3.1",
     copyright: "© 2026 VAH",
   };
 
@@ -734,16 +734,29 @@
 - sendResume：布尔值，本轮是否需要发送简历（HR 索要简历，或已到适合主动发简历的阶段）。
 - reason：一句话说明判断依据（20 字以内）。`;
 
-  function updateAIModelDatalist(providerKey) {
-    const list = document.getElementById("ai-model-list");
-    if (!list) return;
+  function updateAIModelOptions(providerKey, selectedModel) {
+    const select = document.getElementById("ai-model-select");
     const preset = AI_PROVIDERS[providerKey] || AI_PROVIDERS.custom;
-    list.innerHTML = "";
-    (preset.models || []).forEach((model) => {
+    const models = Array.isArray(preset.models) ? preset.models.slice() : [];
+    if (!select) return models;
+    select.innerHTML = "";
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = models.length
+      ? "请选择预设模型"
+      : "自定义接口（请手动输入模型）";
+    placeholder.disabled = true;
+    select.appendChild(placeholder);
+    models.forEach((model) => {
       const option = document.createElement("option");
       option.value = model;
-      list.appendChild(option);
+      option.textContent = model;
+      select.appendChild(option);
     });
+    const target = String(selectedModel || preset.defaultModel || "").trim();
+    select.value = models.includes(target) ? target : "";
+    select.disabled = models.length === 0;
+    return models;
   }
 
   const APP_CSS = `
@@ -12431,18 +12444,20 @@
     aiModelField.className = "bhp-field";
     const aiModelLabel = document.createElement("label");
     aiModelLabel.className = "bhp-field-label";
-    aiModelLabel.setAttribute("for", "ai-model-input");
+    aiModelLabel.setAttribute("for", "ai-model-select");
     aiModelLabel.textContent = "模型名称";
+    const aiModelSelect = document.createElement("select");
+    aiModelSelect.id = "ai-model-select";
+    aiModelSelect.className = "bhp-select";
+    aiModelSelect.setAttribute("aria-label", "预设模型列表");
     const aiModelInput = document.createElement("input");
     aiModelInput.id = "ai-model-input";
     aiModelInput.type = "text";
     aiModelInput.className = "bhp-input";
-    aiModelInput.setAttribute("list", "ai-model-list");
-    aiModelInput.placeholder = "如 deepseek-flash";
+    aiModelInput.placeholder = "也可手动输入模型名称";
     aiModelInput.autocomplete = "off";
-    const aiModelList = document.createElement("datalist");
-    aiModelList.id = "ai-model-list";
-    aiModelField.append(aiModelLabel, aiModelInput, aiModelList);
+    aiModelInput.setAttribute("aria-label", "手动输入模型名称");
+    aiModelField.append(aiModelLabel, aiModelSelect, aiModelInput);
 
     const aiBaseField = document.createElement("div");
     aiBaseField.className = "bhp-field is-full";
@@ -12531,7 +12546,7 @@
     const aiHint = document.createElement("div");
     aiHint.className = "bhp-field-hint";
     aiHint.textContent =
-      "接口需兼容 OpenAI Chat Completions（Base URL 以服务商文档为准，火山引擎方舟可填写模型名或推理接入点 ID）。服务商预设与默认模型会随版本更新，也可直接手动输入其他模型名称。API Key 仅保存在本地浏览器，不会上传到 VAH 服务器。";
+      "接口需兼容 OpenAI Chat Completions（Base URL 以服务商文档为准，火山引擎方舟可填写模型名或推理接入点 ID）。服务商预设与模型会随版本更新，可在「模型名称」下拉中选择全部预设模型，也可在下方手动输入其他模型。API Key 仅保存在本地浏览器，不会上传到 VAH 服务器。";
 
     aiApiConfig.append(aiGrid, aiTestRow, aiHint);
     aiApiSetting.append(aiApiConfig);
@@ -12552,11 +12567,12 @@
         ? ""
         : String(settings.ai.temperature);
     aiMaxTokensInput.value = String(settings.ai.maxTokens || 512);
-    updateAIModelDatalist(currentProvider);
+    updateAIModelOptions(currentProvider, aiModelInput.value);
 
     const aiConfigLocked = !state.activation.isActivated;
     [
       aiProviderSelect,
+      aiModelSelect,
       aiModelInput,
       aiBaseUrlInput,
       aiApiKeyInput,
@@ -12585,7 +12601,7 @@
         aiModelInput.value = preset.defaultModel;
         settings.ai.model = preset.defaultModel;
       }
-      updateAIModelDatalist(key);
+      updateAIModelOptions(key, aiModelInput.value);
       aiTestStatus.className = "";
       aiTestStatus.textContent = "配置已切换，可点击测试连接";
     });
@@ -12596,8 +12612,24 @@
     aiApiKeyInput.addEventListener("input", () => {
       settings.ai.apiKey = aiApiKeyInput.value.trim();
     });
+    aiModelSelect.addEventListener("change", () => {
+      const value = aiModelSelect.value;
+      if (!value) return;
+      aiModelInput.value = value;
+      settings.ai.model = value;
+      aiTestStatus.className = "";
+      aiTestStatus.textContent = "配置已切换，可点击测试连接";
+    });
     aiModelInput.addEventListener("input", () => {
-      settings.ai.model = aiModelInput.value.trim();
+      const value = aiModelInput.value.trim();
+      settings.ai.model = value;
+      if (!aiModelSelect.disabled) {
+        const preset =
+          AI_PROVIDERS[aiProviderSelect.value] || AI_PROVIDERS.custom;
+        aiModelSelect.value = (preset.models || []).includes(value)
+          ? value
+          : "";
+      }
     });
     aiTemperatureInput.addEventListener("input", () => {
       settings.ai.temperature = aiTemperatureInput.value.trim();
@@ -19836,7 +19868,6 @@
     const aiPreset = AI_PROVIDERS[aiProviderKey];
     if (aiProviderSelect) {
       aiProviderSelect.value = aiProviderKey;
-      updateAIModelDatalist(aiProviderKey);
     }
     const aiBaseUrlInput = document.getElementById("ai-base-url-input");
     if (aiBaseUrlInput) {
@@ -19847,10 +19878,11 @@
       aiApiKeyInput.value = settings.ai.apiKey || "";
     }
     const aiModelInput = document.getElementById("ai-model-input");
+    const aiModelValue = settings.ai.model || aiPreset.defaultModel || "";
     if (aiModelInput) {
-      aiModelInput.value =
-        settings.ai.model || aiPreset.defaultModel || "";
+      aiModelInput.value = aiModelValue;
     }
+    updateAIModelOptions(aiProviderKey, aiModelValue);
     const aiTemperatureInput = document.getElementById("ai-temperature-input");
     if (aiTemperatureInput) {
       aiTemperatureInput.value =
