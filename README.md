@@ -20,7 +20,7 @@
 
 ### Xposed 模块
 
-- **智联招聘 Xposed 模块**：[VAHua/ZhilianAuto](https://github.com/VAHua/ZhilianAuto)
+- **智联招聘 Xposed 模块**：[VAHua/ZhilianAuto](https://github.com/VAHua/ZhilianAuto) · [Xposed-Modules-Repo/io.github.vahuaer.zhilianhelper](https://github.com/Xposed-Modules-Repo/io.github.vahuaer.zhilianhelper)
 - **BOSS 直聘 Xposed 模块**：[VAHua/BossAuto](https://github.com/VAHua/BossAuto) · [Xposed-Modules-Repo/io.github.vahuaer.bosshelper](https://github.com/Xposed-Modules-Repo/io.github.vahuaer.bosshelper)
 
 ---
