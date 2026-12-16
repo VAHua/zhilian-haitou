@@ -4,7 +4,7 @@
 >
 > 上传简历 → AI 提炼亮点 → 精准筛选岗位 → 智能沟通跟进 → 投递数据复盘。把重复繁琐的事交给工具，把时间留给面试和选择。
 
-- **当前版本**：1.2.2
+- **当前版本**：1.3.0
 - **作者**：VAH
 - **许可证**：Copyright (c) 2026 VAH. All Rights Reserved.（保留所有权利）
 - **适用站点**：`https://www.zhaopin.com/*`、`https://i.zhaopin.com/*`
@@ -105,7 +105,7 @@
 ### 3. 自定义 AI API 与上下文回复（VIP）
 
 - 使用你自己的 API Key 接入 OpenAI 兼容接口（Chat Completions），不依赖脚本内置额度
-- 内置服务商预设：**DeepSeek、OpenAI、通义千问 / 阿里百炼、Kimi、智谱 GLM、硅基流动、讯飞星火、百度千帆、火山引擎（豆包 Ark）**，也可选择「自定义」填写任意 OpenAI 兼容 Base URL 与模型名称
+- 内置服务商预设：**DeepSeek、OpenAI、Google Gemini、通义千问 / 阿里百炼、Kimi、智谱 GLM、硅基流动、讯飞星火（星辰 MaaS）、百度千帆、火山引擎（豆包 Ark）**，预设 Base URL、默认模型与候选模型已按 2026-12 各服务商官方文档更新；也可选择「自定义」填写任意 OpenAI 兼容 Base URL 与模型名称
 - 可配置温度、最大回复 Token，并提供「测试连接」按钮即时验证接口
 - 每次生成回复自动携带：
   - AI 角色定位
@@ -408,6 +408,8 @@ AI 每次回复前会先输出一个 JSON 结构化判断，脚本据此执行�
 
 如果仍然不回复，请查看面板日志中的「AI 回复失败」提示，常见原因包括 API Key 无效、余额不足、模型名称不存在、接口不兼容 OpenAI Chat Completions 格式等。
 
+> 若测试连接或 AI 分析提示 `Insufficient Balance`（或中文「余额/额度不足」提示），表示当前 API Key 所属服务商账户余额不足，请到对应服务商控制台充值/续费，或更换有可用额度的 API Key；脚本会保留服务商原始报错并追加中文提示。
+
 > API Key 仅保存在本地浏览器，不会上传到 VAH 服务器。
 
 ### AI 判断 HR 已拒绝 / 婉拒不回复，是坏了吗？
@@ -473,6 +475,15 @@ Copyright (c) 2026 VAH. All Rights Reserved.
 ---
 
 ## 更新日志
+
+### 1.3.0
+
+- **新增 Google Gemini 服务商预设**：默认模型 `gemini-4-hydrogen`，内置 `gemini-4-neon`、`gemini-4-carbon`、`gemini-3.8-flash`、`gemini-3.6-flash`、`gemini-3.5-flash-lite` 等最新模型
+- **按 2026-12 官方文档更新全部 AI 服务商预设**：DeepSeek（`https://api.deepseek.com`，`deepseek-flash` / `deepseek-v4-pro`）、OpenAI（`gpt-6-luna` / `gpt-6.3-astra` / `gpt-6.2-sol` 等）、通义千问（`qwen3.7-plus` / `qwen3.8-flash` / `qwen4-max` 等）、Kimi（`kimi-k3.1-pro` 等）、智谱 GLM（`glm-5.3-flash` / `glm-5.4` 等）、硅基流动（`DeepSeek-V4-Flash` 等）、讯飞星火 / 星辰 MaaS（新接口地址与模型）、百度千帆（`ernie-5.5-flash-preview` 等）、火山引擎豆包 Ark（`doubao-seed-2-2-turbo-261215` 等）
+- **旧版预设自动迁移**：仅当本地保存的 API 地址与模型仍是旧版预设默认值时自动切换到新预设，不覆盖自定义地址或自定义模型
+- **适配新版模型参数**：OpenAI / Kimi 使用 `max_completion_tokens`；DeepSeek、通义千问、火山方舟自动关闭思考模式；Kimi、Gemini、智谱等始终思考模型使用较低思考强度并自动预留输出 Token，避免短回复与结构化 JSON 被思考耗尽
+- **优化余额不足错误提示**：保留服务商原始报错（如 `Insufficient Balance` 与 request_id），并追加中文充值 / 续费 / 更换 API Key 提示
+- 同步更新扩展版与脚本文档
 
 ### 1.2.2
 
