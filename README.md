@@ -11,6 +11,18 @@
 - **运行环境**：Tampermonkey / Violentmonkey（推荐最新版 Chrome / Edge）
 - **界面风格**：液态玻璃（Liquid Glass）· 冰川场景 + 通透玻璃卡片 + 侧边导航控制中心
 
+## 相关链接
+
+### 同系列脚本
+
+- **智联海投助手**（本项目）：[Greasy Fork](https://greasyfork.org/zh-CN/scripts/611163-%E6%99%BA%E8%81%94%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B) · [ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9670)
+- **BOSS海投助手**（BOSS直聘）：[Greasy Fork](https://greasyfork.org/zh-CN/scripts/611004-boss%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B) · [ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9655)
+
+### Xposed 模块
+
+- **智联招聘 Xposed 模块**：[VAHua/ZhilianAuto](https://github.com/VAHua/ZhilianAuto)
+- **BOSS 直聘 Xposed 模块**：[VAHua/BossAuto](https://github.com/VAHua/BossAuto) · [Xposed-Modules-Repo/io.github.vahuaer.bosshelper](https://github.com/Xposed-Modules-Repo/io.github.vahuaer.bosshelper)
+
 ---
 
 ## 效果图
