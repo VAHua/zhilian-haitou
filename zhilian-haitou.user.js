@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.2.1
+// @version      1.2.2
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -348,7 +348,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.2.1",
+    version: "1.2.2",
     copyright: "© 2026 VAH",
   };
 
@@ -363,7 +363,7 @@
           links: [
             {
               label: "Greasy Fork",
-              url: "https://greasyfork.org/zh-CN/scripts/611004-boss%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B",
+              url: "https://greasyfork.org/zh-CN/scripts/611004-ai-boss%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B",
             },
             {
               label: "ScriptCat",
@@ -381,7 +381,7 @@
           links: [
             {
               label: "Greasy Fork",
-              url: "https://greasyfork.org/zh-CN/scripts/611163-%E6%99%BA%E8%81%94%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B",
+              url: "https://greasyfork.org/zh-CN/scripts/611163-ai-%E6%99%BA%E8%81%94%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B",
             },
             {
               label: "ScriptCat",
