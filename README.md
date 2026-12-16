@@ -4,7 +4,7 @@
 >
 > 上传简历 → AI 提炼亮点 → 精准筛选岗位 → 智能沟通跟进 → 投递数据复盘。把重复繁琐的事交给工具，把时间留给面试和选择。
 
-- **当前版本**：1.2.1
+- **当前版本**：1.2.2
 - **作者**：VAH
 - **许可证**：Copyright (c) 2026 VAH. All Rights Reserved.（保留所有权利）
 - **适用站点**：`https://www.zhaopin.com/*`、`https://i.zhaopin.com/*`
@@ -473,6 +473,11 @@ Copyright (c) 2026 VAH. All Rights Reserved.
 ---
 
 ## 更新日志
+
+### 1.2.2
+
+- 更新友情链接页面中的 Greasy Fork 脚本页面地址为最新链接
+- 同步更新扩展版与脚本文档
 
 ### 1.2.1
 
