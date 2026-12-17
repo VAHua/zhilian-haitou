@@ -4,7 +4,7 @@
 >
 > 上传简历 → AI 提炼亮点 → 精准筛选岗位 → 智能沟通跟进 → 投递数据复盘。把重复繁琐的事交给工具，把时间留给面试和选择。
 
-- **当前版本**：1.3.1
+- **当前版本**：1.4.0
 - **作者**：VAH
 - **许可证**：Copyright (c) 2026 VAH. All Rights Reserved.（保留所有权利）
 - **适用站点**：`https://www.zhaopin.com/*`、`https://i.zhaopin.com/*`
@@ -227,7 +227,7 @@ AI 每次回复前会先输出一个 JSON 结构化判断，脚本据此执行�
 
 ### 自动更新
 
-脚本已内置更新地址，Tampermonkey / Violentmonkey 会定期读取 `zhilian-haitou.meta.js` 检查版本，发现新版本后自动下载更新，无需手动重装；也可以在脚本管理面板中手动点击「检查更新」。
+脚本内置 GitHub 自动检测更新功能：打开智联招聘页面后会自动读取 GitHub 上的 `zhilian-haitou.meta.js` 并与当前版本比较；发现新版本时会在面板顶部显示「发现新版本」横幅和「立即更新」按钮，点击即可打开 `zhilian-haitou.user.js` 安装更新。点击横幅「忽略」后该版本不再自动提示；点击标题旁版本号或面板底部「检查更新」可随时手动检测。原有的 `@updateURL` / `@downloadURL` 仍然保留，Tampermonkey / Violentmonkey 自带的定期更新检查也会继续生效。
 
 - 安装文件：`https://raw.githubusercontent.com/VAHua/zhilian-haitou/main/zhilian-haitou.user.js`
 - 更新检测：`https://raw.githubusercontent.com/VAHua/zhilian-haitou/main/zhilian-haitou.meta.js`
@@ -475,6 +475,12 @@ Copyright (c) 2026 VAH. All Rights Reserved.
 ---
 
 ## 更新日志
+
+### 1.4.0
+
+- **新增自动检测更新功能**：脚本启动后自动请求 GitHub 上的 `zhilian-haitou.meta.js` 文件并解析 `@version`，与当前版本比较；发现新版本时在面板顶部显示「发现新版本」横幅和「立即更新」按钮，点击打开最新 `zhilian-haitou.user.js` 安装更新；支持「忽略此版本」不再提示，点击标题旁版本号或面板底部「检查更新」可随时手动检测，检测失败不影响正常使用
+- 保留原有 `@updateURL` / `@downloadURL`，兼容 Tampermonkey / Violentmonkey 自带更新检查
+- 同步更新扩展版与脚本文档
 
 ### 1.3.1
 
