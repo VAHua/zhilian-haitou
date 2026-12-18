@@ -4,7 +4,7 @@
 >
 > 上传简历 → AI 提炼亮点 → 精准筛选岗位 → 智能沟通跟进 → 投递数据复盘。把重复繁琐的事交给工具，把时间留给面试和选择。
 
-- **当前版本**：1.4.0
+- **当前版本**：1.5.0
 - **作者**：VAH
 - **许可证**：Copyright (c) 2026 VAH. All Rights Reserved.（保留所有权利）
 - **适用站点**：`https://www.zhaopin.com/*`、`https://i.zhaopin.com/*`
@@ -105,7 +105,7 @@
 ### 3. 自定义 AI API 与上下文回复（VIP）
 
 - 使用你自己的 API Key 接入 OpenAI 兼容接口（Chat Completions），不依赖脚本内置额度
-- 内置服务商预设：**DeepSeek、OpenAI、Google Gemini、通义千问 / 阿里百炼、Kimi、智谱 GLM、硅基流动、讯飞星火（星辰 MaaS）、百度千帆、火山引擎（豆包 Ark）**，预设 Base URL、默认模型与候选模型已按 2026-12 各服务商官方文档更新；也可选择「自定义」填写任意 OpenAI 兼容 Base URL 与模型名称
+- 内置服务商预设：**DeepSeek、OpenAI、Google Gemini、OpenCode Go、通义千问 / 阿里百炼、Kimi、智谱 GLM、硅基流动、讯飞星火（星辰 MaaS）、百度千帆、火山引擎（豆包 Ark）**，预设 Base URL、默认模型与候选模型已按 2026-12 各服务商官方文档更新；其中 **OpenCode Go** 使用 `https://opencode.ai/inference/go/openai/v1`，已预设 `https://opencode.ai/zh/console/go` 页面上的 31 个 Go 订阅模型（默认 `deepseek-v4.1-flash`），并自动附带 `x-opencode-session` 会话标识；也可选择「自定义」填写任意 OpenAI 兼容 Base URL 与模型名称
 - 可配置温度、最大回复 Token，并提供「测试连接」按钮即时验证接口
 - 每次生成回复自动携带：
   - AI 角色定位
@@ -475,6 +475,12 @@ Copyright (c) 2026 VAH. All Rights Reserved.
 ---
 
 ## 更新日志
+
+### 1.5.0
+
+- **新增 OpenCode Go 服务商预设**：Base URL 为 `https://opencode.ai/inference/go/openai/v1`（OpenCode Console Go 网关的 OpenAI Chat Completions 兼容地址），默认模型 `deepseek-v4.1-flash`，按 `https://opencode.ai/zh/console/go` 页面预置 31 个 Go 订阅模型：DeepSeek V4.1 Flash / V4 Pro、GLM-5.4 / GLM-5.3 / GLM-5.3-Flash、Kimi K3.1 Pro / K3、Claude Haiku 5.5、GPT-6 Luna / GPT-5.6 Luna、Gemini 4 Argon、Grok 4.7、Qwen4 Max / Qwen3.8 Max / Qwen3.8 Flash / Qwen3.7 Plus、MiniMax M4 / M3.1 Flash / M3、MiMo-V2.6 Pro / Flash、Muse Ember 1.1、Muse Spark 1.3 / 1.2 Contributor、Hy4 / Hy4 flash、Step 5、LongCat-2.5、Beam Contributor、Iceman Contributor Free、SubQ Savant 1.4 Free
+- OpenCode Go 请求自动附带稳定的 `x-opencode-session` 会话标识并保存在本地，模型输出预算默认预留 2048 Token；使用 OpenCode Console 个人 API Key（`oc_sk_...`）并确保工作区已开通 Go 订阅即可调用
+- 同步更新扩展版与脚本文档
 
 ### 1.4.0
 
