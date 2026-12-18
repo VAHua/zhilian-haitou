@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.3.1
+// @version      1.5.0
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -348,7 +348,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.3.1",
+    version: "1.5.0",
     copyright: "© 2026 VAH",
   };
 
@@ -563,6 +563,45 @@
         "deepseek-v4-1-flash-261214",
         "glm-5-4-261123",
         "kimi-k3-1-pro-261024",
+      ],
+    },
+    // OpenCode Go：基础 Go 订阅包含的 31 个模型（按 opencode.ai/zh/console/go 页面预设）
+    opencode: {
+      name: "OpenCode Go",
+      baseUrl: "https://opencode.ai/inference/go/openai/v1",
+      defaultModel: "deepseek-v4.1-flash",
+      models: [
+        "deepseek-v4.1-flash",
+        "deepseek-v4-pro",
+        "glm-5.4",
+        "glm-5.3",
+        "glm-5.3-flash",
+        "kimi-k3.1-pro",
+        "kimi-k3",
+        "claude-haiku-5-5",
+        "gpt-6-luna",
+        "gpt-5.6-luna",
+        "gemini-4-argon",
+        "grok-4.7",
+        "qwen4-max",
+        "qwen3.8-max",
+        "qwen3.8-flash",
+        "qwen3.7-plus",
+        "minimax-m4",
+        "minimax-m3.1-flash",
+        "minimax-m3",
+        "mimo-v2.6-pro",
+        "mimo-v2.6-flash",
+        "muse-ember-1.1",
+        "muse-spark-1.3-contributor",
+        "muse-spark-1.2-contributor",
+        "hy4",
+        "hy4-flash",
+        "step-5",
+        "longcat-2.5",
+        "beam-contributor",
+        "iceman-contributor-free",
+        "subq-savant-1.4-free",
       ],
     },
     custom: {
@@ -8283,6 +8322,128 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.74), 0 10px 24px -12px rgba(3, 14, 24, 0.65) !important;
   color: #ffffff !important;
 }
+
+/* ---------- 自动检测 GitHub 更新提示 ---------- */
+#boss-pro-panel .bhp-update-banner {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 12px 12px 12px 14px !important;
+  margin-bottom: 14px !important;
+  border-radius: 18px !important;
+  border: 1px solid rgba(var(--primary-rgb), 0.22) !important;
+  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.13) 0%, rgba(255, 255, 255, 0.72) 100%) !important;
+  box-shadow: 0 8px 20px -12px rgba(var(--primary-rgb), 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  color: var(--bhp-text) !important;
+  font-family: inherit !important;
+}
+#boss-pro-panel .bhp-update-banner.is-hidden {
+  display: none !important;
+}
+#boss-pro-panel .bhp-update-banner-icon {
+  width: 34px !important;
+  height: 34px !important;
+  flex: 0 0 34px !important;
+  border-radius: 11px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--bhp-primary-2) 100%) !important;
+  box-shadow: 0 8px 16px -8px rgba(var(--primary-rgb), 0.65) !important;
+}
+#boss-pro-panel .bhp-update-banner-icon svg {
+  width: 18px !important;
+  height: 18px !important;
+  display: block !important;
+}
+#boss-pro-panel .bhp-update-banner-text {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+#boss-pro-panel .bhp-update-banner-title {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  line-height: 1.35 !important;
+  color: var(--bhp-text) !important;
+}
+#boss-pro-panel .bhp-update-version {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 1px 6px !important;
+  border-radius: 999px !important;
+  background: rgba(var(--primary-rgb), 0.14) !important;
+  color: var(--primary-color) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.5 !important;
+}
+#boss-pro-panel .bhp-update-banner-desc {
+  margin-top: 2px !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  color: var(--bhp-text-3) !important;
+}
+#boss-pro-panel .bhp-update-banner-actions {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 3px !important;
+  flex: 0 0 auto !important;
+}
+#boss-pro-panel .bhp-update-btn {
+  border: none !important;
+  cursor: pointer !important;
+  padding: 7px 11px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--bhp-primary-2) 100%) !important;
+  color: #ffffff !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  box-shadow: 0 6px 14px -8px rgba(var(--primary-rgb), 0.65) !important;
+  transition: transform 0.18s ease, filter 0.18s ease !important;
+}
+#boss-pro-panel .bhp-update-btn:hover {
+  transform: translateY(-1px) !important;
+  filter: brightness(1.05) !important;
+}
+#boss-pro-panel .bhp-update-btn:active {
+  transform: translateY(0) !important;
+  filter: brightness(0.98) !important;
+}
+#boss-pro-panel .bhp-update-dismiss {
+  border: none !important;
+  background: transparent !important;
+  color: var(--bhp-text-3) !important;
+  font-family: inherit !important;
+  font-size: 10.5px !important;
+  cursor: pointer !important;
+  padding: 1px 4px !important;
+  line-height: 1.4 !important;
+}
+#boss-pro-panel .bhp-update-dismiss:hover {
+  color: var(--bhp-text) !important;
+}
+#boss-pro-panel .bhp-brand-ver {
+  cursor: pointer !important;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
+}
+#boss-pro-panel .bhp-brand-ver.has-update {
+  color: var(--primary-color) !important;
+  background: rgba(var(--primary-rgb), 0.14) !important;
+  box-shadow: 0 4px 10px -6px rgba(var(--primary-rgb), 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+}
+#boss-pro-panel .bhp-footer {
+  flex-wrap: wrap !important;
+  row-gap: 4px !important;
+}
 `;
 
   // 省级行政区 -> 地级行政区（用于「输入省份也能匹配到省内城市」）
@@ -11192,6 +11353,7 @@
         ...[header, controls, dashboard, logConsole, footer].filter(Boolean)
       );
       document.body.appendChild(elements.panel);
+      AutoUpdate.syncBanner();
       this._makeDraggable(elements.panel);
       updateDashboard();
       updateDailyApplyDisplay();
@@ -11327,6 +11489,16 @@
           <span class="bhp-brand-sub">${subTitle}</span>
         </div>
       `;
+      const versionBadge = title.querySelector(".bhp-brand-ver");
+      if (versionBadge) {
+        versionBadge.title = "点击检查 GitHub 更新";
+        versionBadge.addEventListener("mousedown", (e) => e.stopPropagation());
+        versionBadge.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          AutoUpdate.check(true);
+        });
+      }
       return title;
     },
 
@@ -11786,7 +11958,13 @@
       linksBtn.textContent = "友情链接";
       linksBtn.title = "查看 VAH 作品与相关链接";
       linksBtn.addEventListener("click", () => showFriendLinksDialog());
-      footer.appendChild(linksBtn);
+      const updateBtn = document.createElement("button");
+      updateBtn.type = "button";
+      updateBtn.className = "bhp-footer-links-btn";
+      updateBtn.textContent = "检查更新";
+      updateBtn.title = "检测 GitHub 上的最新版本";
+      updateBtn.addEventListener("click", () => AutoUpdate.check(true));
+      footer.append(updateBtn, linksBtn);
       return footer;
     },
 
@@ -12314,6 +12492,256 @@
     }, 2400);
   }
 
+  const AUTO_UPDATE = {
+    META_URL: "https://raw.githubusercontent.com/VAHua/zhilian-haitou/main/zhilian-haitou.meta.js",
+    DOWNLOAD_URL: "https://raw.githubusercontent.com/VAHua/zhilian-haitou/main/zhilian-haitou.user.js",
+    HOMEPAGE_URL: "https://github.com/VAHua/zhilian-haitou",
+    CHECK_INTERVAL: 30 * 60 * 1000,
+    DISMISS_KEY: "vah_update_dismissed_version",
+  };
+
+  const AutoUpdate = {
+    available: null,
+    checking: false,
+    notifiedVersion: "",
+    timer: null,
+
+    start() {
+      setTimeout(() => this.check(false), 1800);
+      if (this.timer) clearInterval(this.timer);
+      this.timer = setInterval(() => this.check(false), AUTO_UPDATE.CHECK_INTERVAL);
+    },
+
+    parseMeta(text) {
+      const raw = String(text || "");
+      const versionMatch = raw.match(/\/\/\s*@version\s+([0-9A-Za-z._-]+)/);
+      const downloadMatch = raw.match(/\/\/\s*@downloadURL\s+(https?:\/\/\S+)/);
+      return {
+        version: versionMatch ? versionMatch[1].trim() : "",
+        downloadUrl: downloadMatch ? downloadMatch[1].trim() : AUTO_UPDATE.DOWNLOAD_URL,
+      };
+    },
+
+    compareVersions(a, b) {
+      const left = String(a || "")
+        .replace(/^v/i, "")
+        .split(/[._-]/)
+        .map((part) => parseInt(part, 10) || 0);
+      const right = String(b || "")
+        .replace(/^v/i, "")
+        .split(/[._-]/)
+        .map((part) => parseInt(part, 10) || 0);
+      const len = Math.max(left.length, right.length);
+      for (let i = 0; i < len; i++) {
+        const l = left[i] || 0;
+        const r = right[i] || 0;
+        if (l > r) return 1;
+        if (l < r) return -1;
+      }
+      return 0;
+    },
+
+    fetchText(url) {
+      const separator = url.includes("?") ? "&" : "?";
+      const requestUrl = `${url}${separator}_ts=${Date.now()}`;
+      return new Promise((resolve, reject) => {
+        if (typeof GM_xmlhttpRequest === "function") {
+          GM_xmlhttpRequest({
+            method: "GET",
+            url: requestUrl,
+            headers: {
+              Accept: "text/plain, */*",
+              "Cache-Control": "no-cache",
+            },
+            timeout: 12000,
+            onload: (response) => {
+              if (response.status >= 200 && response.status < 300) {
+                resolve(response.responseText || "");
+              } else {
+                reject(new Error(`HTTP ${response.status}`));
+              }
+            },
+            onerror: () => reject(new Error("网络请求失败")),
+            ontimeout: () => reject(new Error("请求超时")),
+          });
+          return;
+        }
+        fetch(requestUrl, { cache: "no-store" })
+          .then((response) => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response.text();
+          })
+          .then(resolve)
+          .catch(reject);
+      });
+    },
+
+    async check(manual = false) {
+      if (this.checking) return;
+      this.checking = true;
+      const badge = document.querySelector("#boss-pro-panel .bhp-brand-ver");
+      if (manual && badge) {
+        badge.textContent = "检测中...";
+        badge.classList.remove("has-update");
+        badge.title = "正在检测 GitHub 更新...";
+      }
+      try {
+        const text = await this.fetchText(AUTO_UPDATE.META_URL);
+        const meta = this.parseMeta(text);
+        if (!meta.version) throw new Error("未找到 @version");
+        const hasUpdate = this.compareVersions(meta.version, BRAND.version) > 0;
+        this.available = hasUpdate
+          ? {
+              version: meta.version,
+              downloadUrl: meta.downloadUrl || AUTO_UPDATE.DOWNLOAD_URL,
+            }
+          : null;
+        if (hasUpdate) {
+          if (manual) {
+            try {
+              localStorage.removeItem(AUTO_UPDATE.DISMISS_KEY);
+            } catch (e) {
+              // 忽略存储异常
+            }
+          }
+          this.showBanner(this.available, manual);
+          if (manual) {
+            showNotification(`发现新版本 v${meta.version}`, "info");
+          }
+        } else {
+          this.hideBanner();
+          this.restoreBadge();
+          if (manual) {
+            showNotification(`当前已是最新版本 v${BRAND.version}`, "success");
+          }
+        }
+      } catch (error) {
+        this.restoreBadge();
+        if (manual) {
+          showNotification("检测更新失败，请检查网络后重试", "error");
+        }
+      } finally {
+        this.checking = false;
+      }
+    },
+
+    ensureBanner() {
+      let banner = document.getElementById("bhp-update-banner");
+      if (banner) return banner;
+      banner = document.createElement("div");
+      banner.id = "bhp-update-banner";
+      banner.className = "bhp-update-banner is-hidden";
+      banner.innerHTML = `
+        <div class="bhp-update-banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        </div>
+        <div class="bhp-update-banner-text">
+          <div class="bhp-update-banner-title">发现新版本 <span class="bhp-update-version"></span></div>
+          <div class="bhp-update-banner-desc"></div>
+        </div>
+        <div class="bhp-update-banner-actions">
+          <button type="button" class="bhp-update-btn">立即更新</button>
+          <button type="button" class="bhp-update-dismiss" title="忽略此版本">忽略</button>
+        </div>
+      `;
+      banner.querySelector(".bhp-update-btn").addEventListener("click", () => {
+        if (this.available) this.openDownload(this.available.downloadUrl);
+      });
+      banner.querySelector(".bhp-update-dismiss").addEventListener("click", () => {
+        if (this.available) this.dismiss(this.available.version);
+      });
+      return banner;
+    },
+
+    getDismissedVersion() {
+      try {
+        return localStorage.getItem(AUTO_UPDATE.DISMISS_KEY) || "";
+      } catch (e) {
+        return "";
+      }
+    },
+
+    dismiss(version) {
+      try {
+        localStorage.setItem(AUTO_UPDATE.DISMISS_KEY, String(version || ""));
+      } catch (e) {
+        // 忽略存储异常
+      }
+      this.hideBanner();
+      this.restoreBadge();
+    },
+
+    showBanner(info, force = false) {
+      const panel = document.getElementById("boss-pro-panel");
+      if (!panel || !info) return;
+      const banner = this.ensureBanner();
+      const dismissed = this.getDismissedVersion() === info.version;
+      if (!force && dismissed) {
+        banner.classList.add("is-hidden");
+        this.restoreBadge();
+        return;
+      }
+      banner.querySelector(".bhp-update-version").textContent = `v${info.version}`;
+      banner.querySelector(".bhp-update-banner-desc").textContent =
+        `当前 v${BRAND.version} · 已检测到 GitHub 发布文件更新，点击立即更新`;
+      banner.classList.remove("is-hidden");
+      const header = panel.querySelector(".bhp-panel-top");
+      if (header && header.parentElement === panel) {
+        if (banner.parentElement !== panel || header.nextElementSibling !== banner) {
+          header.insertAdjacentElement("afterend", banner);
+        }
+      } else if (banner.parentElement !== panel) {
+        panel.insertBefore(banner, panel.firstChild);
+      }
+      this.restoreBadge();
+      if (!force && this.notifiedVersion !== info.version) {
+        this.notifiedVersion = info.version;
+        setTimeout(() => {
+          showNotification(
+            `发现新版本 v${info.version}，点击面板顶部可立即更新`,
+            "info"
+          );
+        }, 700);
+      }
+    },
+
+    hideBanner() {
+      const banner = document.getElementById("bhp-update-banner");
+      if (banner) banner.classList.add("is-hidden");
+    },
+
+    syncBanner() {
+      // 面板重新创建后恢复更新提示
+      if (this.available) {
+        this.showBanner(this.available, false);
+      }
+      this.restoreBadge();
+    },
+
+    restoreBadge() {
+      const badge = document.querySelector("#boss-pro-panel .bhp-brand-ver");
+      if (!badge) return;
+      badge.textContent = `v${BRAND.version}`;
+      const hasUpdate = !!(this.available && this.getDismissedVersion() !== this.available.version);
+      badge.classList.toggle("has-update", hasUpdate);
+      badge.title = hasUpdate
+        ? `发现新版本 v${this.available.version}，点击检查 GitHub 更新`
+        : "点击检查 GitHub 更新";
+    },
+
+    openDownload(url) {
+      const target = /^https?:\/\//i.test(String(url || ""))
+        ? String(url)
+        : AUTO_UPDATE.DOWNLOAD_URL;
+      try {
+        const opened = window.open(target, "_blank", "noopener,noreferrer");
+        if (!opened) window.location.href = target;
+      } catch (e) {
+        window.location.href = target;
+      }
+    },
+  };
+
   function createSettingsDialog() {
     const dialog = document.createElement("div");
     dialog.id = "boss-settings-dialog";
@@ -12415,7 +12843,7 @@
 
     const aiApiSetting = createSettingItem(
       "AI 模型接口（VIP）",
-      "使用你自己的 API Key 接入 OpenAI 兼容模型，支持 DeepSeek、OpenAI、Google Gemini、通义千问、Kimi、智谱、硅基流动、讯飞星火、百度千帆、火山引擎（豆包）等常见服务商（预设已按 2026-12 官方文档更新）",
+      "使用你自己的 API Key 接入 OpenAI 兼容模型，支持 DeepSeek、OpenAI、Google Gemini、OpenCode Go、通义千问、Kimi、智谱、硅基流动、讯飞星火、百度千帆、火山引擎（豆包）等常见服务商（预设已按 2026-12 官方文档更新）",
       () => document.getElementById("ai-base-url-input")
     ).settingItem;
 
@@ -13818,6 +14246,36 @@
       return `${url}/chat/completions`;
     },
 
+    getOpencodeSessionId() {
+      const storageKey = "opencodeSessionId";
+      try {
+        const existing = localStorage.getItem(storageKey);
+        if (existing) return existing;
+        let randomPart = "";
+        try {
+          if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+            const bytes = new Uint8Array(12);
+            crypto.getRandomValues(bytes);
+            randomPart = Array.from(bytes, (b) =>
+              b.toString(16).padStart(2, "0")
+            ).join("");
+          }
+        } catch (e) {
+          randomPart = "";
+        }
+        if (!randomPart) {
+          randomPart = `${Date.now().toString(36)}${Math.random()
+            .toString(36)
+            .slice(2, 12)}`;
+        }
+        const sessionId = `ses_${randomPart}`;
+        localStorage.setItem(storageKey, sessionId);
+        return sessionId;
+      } catch (e) {
+        return `ses_${Date.now().toString(36)}`;
+      }
+    },
+
     extractMessageText(el) {
       return zlExtractText(el);
     },
@@ -14266,7 +14724,7 @@
       const requestedMaxTokens = Number(options.maxTokens) || cfg.maxTokens;
       // 新版模型普遍默认开启深度思考，思考 Token 也计入输出上限；
       // 对始终思考或未关闭思考的预设预留足够额度，避免短回复/结构化 JSON 被思考耗尽。
-      const wideBudgetProviders = ["spark", "qianfan", "siliconflow"];
+      const wideBudgetProviders = ["spark", "qianfan", "siliconflow", "opencode"];
       const alwaysThinking =
         providerKey === "kimi" ||
         providerKey === "gemini" ||
@@ -14334,6 +14792,9 @@
         "Content-Type": "application/json",
         Authorization: `Bearer ${cfg.apiKey}`,
       };
+      if (providerKey === "opencode") {
+        headers["x-opencode-session"] = this.getOpencodeSessionId();
+      }
       const timeout = Number(options.timeout) || 60000;
 
       const handleResponseText = (status, responseText, statusText) => {
@@ -19068,6 +19529,7 @@
         localStorage.removeItem(STORAGE.LETTER);
       }, midnight - Date.now());
       UI.init();
+      AutoUpdate.start();
       BOSSModalGuard.start();
       document.body.style.position = "relative";
       const today = getToday();
