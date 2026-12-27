@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联招聘海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.7.5
+// @version      1.7.6
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化、定时投递、投递完成后自动关机、跨城市任务队列与断点续投、风控分级与验证码暂停通知、HR 在线优先与匹配度排序、关键消息提醒与人工接管、日志导出与运行状态、配置备份与 Android 模块互通、诊断与帮助中心
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -364,7 +364,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.7.5",
+    version: "1.7.6",
     copyright: "© 2026 VAH",
   };
 
@@ -9392,6 +9392,7 @@
     riskPause: null,
     riskPending: "",
     scheduleLogged: false,
+    scheduleWaitKey: "",
     autoShutdownTriggered: false,
     queueActiveCity: "",
     queueWaitingCity: "",
@@ -9830,17 +9831,28 @@
     let detail = "配置筛选条件后点击启动";
     let badge = "就绪";
 
-    const scheduledStartAt = !chat ? parseScheduledStartAt(settings.scheduledStartAt) : 0;
-    const waitingSchedule =
-      !chat && !!scheduledStartAt && Date.now() < scheduledStartAt;
+    const dailyScheduleWait = !chat
+      ? getDailyScheduleWait()
+      : { waiting: false, reason: "", nextAt: 0, startMinutes: null };
+    const waitingSchedule = !chat && dailyScheduleWait.waiting;
 
     if (state.isRunning) {
       status = "running";
       if (waitingSchedule) {
         status = "waiting";
-        main = "定时等待中";
-        detail = `将在 ${formatScheduledStartAt(scheduledStartAt)} 自动开始投递`;
-        badge = "定时投递";
+        if (dailyScheduleWait.reason === "weekday") {
+          main = "非投递工作日 · 等待中";
+          detail = `仅投递 ${describeDeliveryWeekdays(
+            settings.deliveryWeekdays
+          )}，将在 ${formatScheduledStartAt(dailyScheduleWait.nextAt)} 自动继续`;
+          badge = "投递工作日";
+        } else {
+          main = "定时等待中";
+          detail = `每天 ${formatDailyStartTime(
+            dailyScheduleWait.startMinutes
+          )} 开始投递，将在 ${formatScheduledStartAt(dailyScheduleWait.nextAt)} 自动开始`;
+          badge = "定时投递";
+        }
       } else if (chat) {
         main = "智能聊天运行中";
         const info =
@@ -12552,8 +12564,9 @@
     "desktopNotify", "autoTakeoverOnKeyMessage", "recruiterActivityStatus",
     "excludeHeadhunters", "dedupeCompanies", "humanizeMode", "officialExperience",
     "officialEducation", "dailyApplyLimit", "randomDelayEnabled", "randomDelayMin",
-    "randomDelayMax", "activeHours", "scheduledStartAt", "autoShutdownEnabled",
-    "autoShutdownDelaySec", "shutdownHelperToken", "clickDelay", "jobFilterPreferences",
+    "randomDelayMax", "activeHours", "dailyStartTime", "deliveryWeekdays",
+    "autoShutdownEnabled", "autoShutdownDelaySec", "shutdownHelperToken",
+    "clickDelay", "jobFilterPreferences",
     "greetingsList", "theme", "useAiReply", "aiReplyCount", "lastAiDate",
     "processedHRs", "sentGreetingsHRs", "sentResumeHRs", "sentImageResumeHRs",
     "manualTakeoverHRs", "haitouQueueStateV1", "endedHRs", "appliedCompanies",
@@ -12585,22 +12598,56 @@
     return start < end ? hour >= start && hour < end : hour >= start || hour < end;
   }
 
-  function parseScheduledStartAt(raw) {
-    const text = String(raw || "").trim();
-    if (!text) return 0;
-    const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(text);
-    if (!match) return 0;
-    const date = new Date(
-      Number(match[1]),
-      Number(match[2]) - 1,
-      Number(match[3]),
-      Number(match[4]),
-      Number(match[5]),
-      0,
-      0
-    );
-    const ms = date.getTime();
-    return Number.isFinite(ms) ? ms : 0;
+  function parseDailyStartTime(raw) {
+    const text = String(raw || "")
+      .trim()
+      .replace(/：/g, ":");
+    if (!text) return null;
+    const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(text);
+    if (!match) return null;
+    return Number(match[1]) * 60 + Number(match[2]);
+  }
+
+  function formatDailyStartTime(minutes) {
+    if (!Number.isFinite(minutes)) return "";
+    const hour = Math.floor(minutes / 60) % 24;
+    const minute = Math.floor(minutes) % 60;
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  }
+
+  function normalizeDeliveryWeekdays(raw) {
+    let list = raw;
+    if (typeof raw === "string") {
+      try {
+        list = JSON.parse(raw);
+      } catch (e) {
+        list = [];
+      }
+    }
+    if (!Array.isArray(list)) return [];
+    const days = [
+      ...new Set(
+        list
+          .map((value) => parseInt(value, 10))
+          .filter((value) => Number.isInteger(value) && value >= 1 && value <= 7)
+      ),
+    ].sort((a, b) => a - b);
+    return days.length === 7 ? [] : days;
+  }
+
+  function isDeliveryWeekdayAllowed(raw) {
+    const days = normalizeDeliveryWeekdays(raw);
+    if (!days.length) return true;
+    const jsDay = new Date().getDay();
+    const day = jsDay === 0 ? 7 : jsDay;
+    return days.includes(day);
+  }
+
+  function describeDeliveryWeekdays(raw) {
+    const days = normalizeDeliveryWeekdays(raw);
+    if (!days.length) return "每天";
+    const names = ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+    return days.map((day) => names[day]).join("、");
   }
 
   function formatScheduledStartAt(ms) {
@@ -12609,6 +12656,53 @@
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
       date.getDate()
     )} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function getDailyScheduleWait() {
+    const now = new Date();
+    const startMinutes = parseDailyStartTime(settings.dailyStartTime);
+    const days = normalizeDeliveryWeekdays(settings.deliveryWeekdays);
+    const jsDay = now.getDay();
+    const today = jsDay === 0 ? 7 : jsDay;
+    const weekdayAllowed = !days.length || days.includes(today);
+    const makeMoment = (dayOffset) => {
+      const hour = startMinutes == null ? 0 : Math.floor(startMinutes / 60);
+      const minute = startMinutes == null ? 0 : startMinutes % 60;
+      return new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + dayOffset,
+        hour,
+        minute,
+        0,
+        0
+      ).getTime();
+    };
+    if (!weekdayAllowed) {
+      let delta = 1;
+      while (delta <= 7 && !days.includes(((today - 1 + delta) % 7) + 1)) {
+        delta++;
+      }
+      return {
+        waiting: true,
+        reason: "weekday",
+        nextAt: makeMoment(delta),
+        startMinutes,
+      };
+    }
+    if (startMinutes == null) {
+      return { waiting: false, reason: "", nextAt: 0, startMinutes: null };
+    }
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    if (nowMinutes < startMinutes) {
+      return {
+        waiting: true,
+        reason: "time",
+        nextAt: makeMoment(0),
+        startMinutes,
+      };
+    }
+    return { waiting: false, reason: "", nextAt: 0, startMinutes };
   }
 
   const SHUTDOWN_HELPER_URL = "http://127.0.0.1:47821";
@@ -13269,8 +13363,20 @@
         if (snapshot.activeHours !== undefined) {
           settings.activeHours = String(snapshot.activeHours || "");
         }
-        if (snapshot.scheduledStartAt !== undefined) {
-          settings.scheduledStartAt = String(snapshot.scheduledStartAt || "");
+        if (snapshot.dailyStartTime !== undefined) {
+          const parsedDailyStart = parseDailyStartTime(snapshot.dailyStartTime);
+          settings.dailyStartTime =
+            parsedDailyStart == null ? "" : formatDailyStartTime(parsedDailyStart);
+        } else if (snapshot.scheduledStartAt !== undefined) {
+          const legacy = /[T ](\d{2}):(\d{2})/.exec(
+            String(snapshot.scheduledStartAt || "")
+          );
+          settings.dailyStartTime = legacy ? `${legacy[1]}:${legacy[2]}` : "";
+        }
+        if (snapshot.deliveryWeekdays !== undefined) {
+          settings.deliveryWeekdays = normalizeDeliveryWeekdays(
+            snapshot.deliveryWeekdays
+          );
         }
         if (snapshot.autoShutdownEnabled !== undefined) {
           settings.autoShutdownEnabled =
@@ -14210,7 +14316,8 @@
       "被人工接管的会话会暂停 AI 自动回复，可在聊天页点击按钮恢复自动回复；恢复后关键消息仍会提醒。",
     ]);
     addDetail("定时投递与自动关机", [
-      "在「高级策略 → 定时开始投递」设置日期时间后，点击「启动海投」会先等待到设定时间再自动开始；留空表示立即开始，运行时段仍会生效。",
+      "在「高级策略 → 每日开始投递时间」设置每天的开始时间（如 09:30），到点前点击「启动海投」会自动等待，到点后自动开始；留空表示不限开始时间，运行时段仍会生效。",
+      "在「高级策略 → 投递工作日」可勾选周一至周日，或快速选择「工作日 / 周末」；未设置或全部选中表示每天，非投递工作日会自动等待到下一个允许的工作日。",
       "开启「投递完成后自动关机」后，任务队列全部完成或达到每日上限时会调用本机关机助手。需先在电脑上运行 shutdown-helper.ps1 并填写生成的令牌；关机倒计时默认 60 秒，可在设置中调整。",
       "关机助手仅监听本机 127.0.0.1:47821，并校验令牌；如临时取消关机，可在 Windows 命令行执行 shutdown /a。",
     ]);
@@ -15446,7 +15553,19 @@
 
     communicationMode: localStorage.getItem("communicationMode") || "new-only",
     activeHours: localStorage.getItem("activeHours") || "",
-    scheduledStartAt: localStorage.getItem("scheduledStartAt") || "",
+    dailyStartTime: (() => {
+      const stored = localStorage.getItem("dailyStartTime");
+      const raw = stored !== null ? stored : (() => {
+        const legacy = localStorage.getItem("scheduledStartAt") || "";
+        const match = /[T ](\d{2}):(\d{2})/.exec(legacy);
+        return match ? `${match[1]}:${match[2]}` : "";
+      })();
+      const parsed = parseDailyStartTime(raw);
+      return parsed == null ? "" : formatDailyStartTime(parsed);
+    })(),
+    deliveryWeekdays: normalizeDeliveryWeekdays(
+      localStorage.getItem("deliveryWeekdays") || "[]"
+    ),
     autoShutdownEnabled: localStorage.getItem("autoShutdownEnabled") === "true",
     autoShutdownDelaySec: (() => {
       const value = parseInt(
@@ -15579,7 +15698,16 @@
       String(settings.randomDelayMax ?? 0)
     );
     localStorage.setItem("activeHours", settings.activeHours || "");
-    localStorage.setItem("scheduledStartAt", settings.scheduledStartAt || "");
+    const normalizedDailyStart = parseDailyStartTime(settings.dailyStartTime);
+    const dailyStartValue =
+      normalizedDailyStart == null ? "" : formatDailyStartTime(normalizedDailyStart);
+    settings.dailyStartTime = dailyStartValue;
+    settings.deliveryWeekdays = normalizeDeliveryWeekdays(settings.deliveryWeekdays);
+    localStorage.setItem("dailyStartTime", dailyStartValue);
+    localStorage.setItem(
+      "deliveryWeekdays",
+      JSON.stringify(settings.deliveryWeekdays)
+    );
     localStorage.setItem(
       "autoShutdownEnabled",
       String(!!settings.autoShutdownEnabled)
@@ -17472,21 +17600,124 @@
     });
     activeHoursSetting.append(activeHoursInput);
 
-    const scheduledStartResult = createSettingItem(
-      "定时开始投递",
-      "设置日期时间后，点击「启动海投」将等待到该时间自动开始；留空表示立即开始（运行时段仍会生效）",
-      () => document.getElementById("scheduled-start-at-input")
+    const dailyStartResult = createSettingItem(
+      "每日开始投递时间",
+      "设置每天的投递开始时间（24 小时制，例如 09:30）；到点前自动等待，留空表示不限开始时间（运行时段仍会生效）",
+      () => document.getElementById("daily-start-time-input")
     );
-    const scheduledStartSetting = scheduledStartResult.settingItem;
-    const scheduledStartInput = document.createElement("input");
-    scheduledStartInput.id = "scheduled-start-at-input";
-    scheduledStartInput.type = "datetime-local";
-    scheduledStartInput.className = "bhp-input";
-    scheduledStartInput.value = settings.scheduledStartAt || "";
-    scheduledStartInput.addEventListener("input", () => {
-      settings.scheduledStartAt = scheduledStartInput.value || "";
+    const dailyStartSetting = dailyStartResult.settingItem;
+    const dailyStartRow = document.createElement("div");
+    dailyStartRow.style.display = "flex";
+    dailyStartRow.style.gap = "8px";
+    dailyStartRow.style.alignItems = "center";
+    dailyStartRow.style.marginTop = "8px";
+    const dailyStartInput = document.createElement("input");
+    dailyStartInput.id = "daily-start-time-input";
+    dailyStartInput.type = "time";
+    dailyStartInput.className = "bhp-input";
+    const initialDailyStart = parseDailyStartTime(settings.dailyStartTime);
+    dailyStartInput.value =
+      initialDailyStart == null ? "" : formatDailyStartTime(initialDailyStart);
+    dailyStartInput.style.flex = "1";
+    dailyStartInput.addEventListener("input", () => {
+      const parsed = parseDailyStartTime(dailyStartInput.value);
+      settings.dailyStartTime = parsed == null ? "" : formatDailyStartTime(parsed);
     });
-    scheduledStartSetting.append(scheduledStartInput);
+    dailyStartInput.addEventListener("change", () => {
+      const parsed = parseDailyStartTime(dailyStartInput.value);
+      settings.dailyStartTime = parsed == null ? "" : formatDailyStartTime(parsed);
+    });
+    const clearDailyStartBtn = createTextButton("不限制", "ghost", () => {
+      dailyStartInput.value = "";
+      settings.dailyStartTime = "";
+    });
+    clearDailyStartBtn.style.whiteSpace = "nowrap";
+    clearDailyStartBtn.style.padding = "8px 12px";
+    clearDailyStartBtn.style.fontSize = "12px";
+    dailyStartRow.append(dailyStartInput, clearDailyStartBtn);
+    dailyStartSetting.append(dailyStartRow);
+
+    const deliveryWeekdaysResult = createSettingItem(
+      "投递工作日",
+      "仅选中的星期自动投递；全部选中或全部不选表示每天；可快速选择工作日 / 周末，也可单独勾选",
+      () => document.getElementById("delivery-weekday-1")
+    );
+    const deliveryWeekdaysSetting = deliveryWeekdaysResult.settingItem;
+    const weekdaysWrap = document.createElement("div");
+    weekdaysWrap.id = "delivery-weekdays-wrap";
+    weekdaysWrap.style.display = "flex";
+    weekdaysWrap.style.flexWrap = "wrap";
+    weekdaysWrap.style.gap = "6px";
+    weekdaysWrap.style.marginTop = "8px";
+    const weekdayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+    const refreshWeekdayButtons = () => {
+      const selected = normalizeDeliveryWeekdays(settings.deliveryWeekdays);
+      const everyDay = selected.length === 0;
+      weekdayButtons.forEach((btn, index) => {
+        const active = everyDay || selected.includes(index + 1);
+        btn.style.opacity = active ? "1" : "0.42";
+        btn.style.outline = active ? "2px solid currentColor" : "none";
+        btn.style.outlineOffset = "1px";
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      weekdayPresetButtons.forEach(({ btn, preset }) => {
+        const days = normalizeDeliveryWeekdays(preset.days);
+        const active =
+          days.length === 0
+            ? everyDay
+            : !everyDay &&
+              days.length === selected.length &&
+              days.every((day) => selected.includes(day));
+        btn.style.opacity = active ? "1" : "0.58";
+        btn.style.outline = active ? "2px solid currentColor" : "none";
+        btn.style.outlineOffset = "1px";
+      });
+    };
+    const weekdayButtons = weekdayNames.map((name, index) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = `delivery-weekday-${index + 1}`;
+      btn.className = "bhp-chip";
+      btn.textContent = name;
+      btn.style.cursor = "pointer";
+      btn.style.fontFamily = "inherit";
+      btn.addEventListener("click", () => {
+        const current = normalizeDeliveryWeekdays(settings.deliveryWeekdays);
+        const allDays = [1, 2, 3, 4, 5, 6, 7];
+        const base = current.length ? current : allDays;
+        const day = index + 1;
+        const next = base.includes(day)
+          ? base.filter((item) => item !== day)
+          : [...base, day];
+        settings.deliveryWeekdays = normalizeDeliveryWeekdays(next);
+        refreshWeekdayButtons();
+      });
+      weekdaysWrap.appendChild(btn);
+      return btn;
+    });
+    const weekdayPresets = [
+      { label: "每天", days: [] },
+      { label: "工作日", days: [1, 2, 3, 4, 5] },
+      { label: "周末", days: [6, 7] },
+    ];
+    const weekdayPresetButtons = weekdayPresets.map((preset) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "bhp-chip";
+      btn.textContent = preset.label;
+      btn.style.cursor = "pointer";
+      btn.style.fontFamily = "inherit";
+      btn.style.marginLeft = "2px";
+      btn.addEventListener("click", () => {
+        settings.deliveryWeekdays = normalizeDeliveryWeekdays(preset.days);
+        refreshWeekdayButtons();
+      });
+      weekdaysWrap.appendChild(btn);
+      return { btn, preset };
+    });
+    refreshWeekdayButtons();
+    weekdaysWrap.__refresh = refreshWeekdayButtons;
+    deliveryWeekdaysSetting.append(weekdaysWrap);
 
     const autoShutdownSetting = createToggleSetting({
       id: "auto-shutdown-enabled",
@@ -17588,7 +17819,8 @@
       imageResumeSetting,
       recruiterStatusSetting,
       activeHoursSetting,
-      scheduledStartSetting,
+      dailyStartSetting,
+      deliveryWeekdaysSetting,
       autoShutdownSetting,
       autoShutdownDelaySetting,
       shutdownTokenSetting
@@ -22454,15 +22686,28 @@
           ForceGate.stopRunning();
           break;
         }
-        const scheduleAt = ZhaopinSite.isChatPage()
-          ? 0
-          : parseScheduledStartAt(settings.scheduledStartAt);
-        if (scheduleAt && Date.now() < scheduleAt) {
-          if (!state.scheduleLogged) {
+        const scheduleWait =
+          typeof isChatRunContext === "function" && isChatRunContext()
+            ? { waiting: false, reason: "", nextAt: 0, startMinutes: null }
+            : getDailyScheduleWait();
+        if (scheduleWait.waiting) {
+          const waitKey = `${scheduleWait.reason}:${scheduleWait.nextAt}`;
+          if (!state.scheduleLogged || state.scheduleWaitKey !== waitKey) {
             state.scheduleLogged = true;
-            this.log(
-              `定时投递：将在 ${formatScheduledStartAt(scheduleAt)} 自动开始，等待中...`
-            );
+            state.scheduleWaitKey = waitKey;
+            if (scheduleWait.reason === "weekday") {
+              this.log(
+                `今天不是投递工作日（已设置：${describeDeliveryWeekdays(
+                  settings.deliveryWeekdays
+                )}），等待到 ${formatScheduledStartAt(scheduleWait.nextAt)} 自动继续...`
+              );
+            } else {
+              this.log(
+                `定时投递：每天 ${formatDailyStartTime(
+                  scheduleWait.startMinutes
+                )} 开始，将在 ${formatScheduledStartAt(scheduleWait.nextAt)} 自动开始，等待中...`
+              );
+            }
             updateRunStatus();
           }
           await this.delay(5000);
@@ -22470,9 +22715,8 @@
         }
         if (state.scheduleLogged) {
           state.scheduleLogged = false;
-          if (scheduleAt && Date.now() >= scheduleAt) {
-            this.log("已到定时投递时间，开始自动投递");
-          }
+          state.scheduleWaitKey = "";
+          this.log("已到投递时间/工作日，开始自动投递");
         }
         const hourRule = settings.activeHours || "";
         if (!isWithinActiveHours(hourRule)) {
@@ -24751,6 +24995,7 @@
     state.riskPending = "";
     state.activeHoursLogged = false;
     state.scheduleLogged = false;
+    state.scheduleWaitKey = "";
     state.autoShutdownTriggered = false;
     state.jobList = [];
     Core.humanizeState = {
@@ -25119,6 +25364,12 @@
   };
 
   const RELEASE_NOTES = {
+    "1.7.6": [
+      "改进：定时投递改为「每日开始投递时间」，每天到点后自动开始，支持留空不限制",
+      "新增：投递工作日设置，可按周一至周日勾选或快速选择工作日 / 周末；非投递工作日自动等待",
+      "改进：运行状态显示定时 / 工作日等待原因与下次自动开始时间",
+      "修复：旧版一次性定时设置自动迁移为每日开始时间"
+    ],
     "1.7.5": [
       "新增：定时投递，可在「高级策略」设置开始日期与时间，到点自动开始投递",
       "新增：投递完成后自动关机，支持关机倒计时与关机助手令牌配置（需在电脑上运行本机关机助手）",
@@ -26526,9 +26777,15 @@
       activeHoursInputEl.value = settings.activeHours || "";
     }
 
-    const scheduledStartInputEl = document.getElementById("scheduled-start-at-input");
-    if (scheduledStartInputEl) {
-      scheduledStartInputEl.value = settings.scheduledStartAt || "";
+    const dailyStartInputEl = document.getElementById("daily-start-time-input");
+    if (dailyStartInputEl) {
+      const parsedDailyStart = parseDailyStartTime(settings.dailyStartTime);
+      dailyStartInputEl.value =
+        parsedDailyStart == null ? "" : formatDailyStartTime(parsedDailyStart);
+    }
+    const weekdaysWrapEl = document.getElementById("delivery-weekdays-wrap");
+    if (weekdaysWrapEl && typeof weekdaysWrapEl.__refresh === "function") {
+      weekdaysWrapEl.__refresh();
     }
 
     const autoShutdownInputEl = document.getElementById("toggle-auto-shutdown-enabled");
