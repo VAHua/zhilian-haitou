@@ -22147,9 +22147,6 @@
         const effectiveText =
           dialogText || noticeLabel || (riskInfo.level === "daily_limit" ? "今日沟通已达上限" : "操作频繁，请稍后再试");
         RiskControl.handleNotice(effectiveText, "modal");
-        if (riskInfo.level === "daily_limit" && typeof maybeAutoShutdown === "function") {
-          maybeAutoShutdown("平台提示今日上限");
-        }
       }
     },
 
