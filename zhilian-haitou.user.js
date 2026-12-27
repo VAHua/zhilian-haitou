@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         AI-智联海投助手
+// @name         AI-智联招聘海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.7.4
-// @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化、跨城市任务队列与断点续投、风控分级与验证码暂停通知、HR 在线优先与匹配度排序、关键消息提醒与人工接管、日志导出与运行状态、配置备份与 Android 模块互通、诊断与帮助中心
+// @version      1.7.5
+// @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化、定时投递、投递完成后自动关机、跨城市任务队列与断点续投、风控分级与验证码暂停通知、HR 在线优先与匹配度排序、关键消息提醒与人工接管、日志导出与运行状态、配置备份与 Android 模块互通、诊断与帮助中心
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
 // @license      GPL-3.0-or-later; https://www.gnu.org/licenses/gpl-3.0.txt
@@ -359,12 +359,12 @@
   // VAH 品牌与 VIP 配置：替换成你自己的购买链接和价格文案即可
   const BRAND = {
     prefix: "AI-智联",
-    name: "AI-智联海投助手",
+    name: "AI-智联招聘海投助手",
     chatName: "AI-智联智能聊天",
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.7.4",
+    version: "1.7.5",
     copyright: "© 2026 VAH",
   };
 
@@ -374,7 +374,7 @@
       title: "同系列脚本",
       items: [
         {
-          name: "AI-BOSS海投助手",
+          name: "AI-BOSS直聘海投助手",
           desc: "BOSS直聘 · 液态玻璃 AI 求职工作台",
           links: [
             {
@@ -392,7 +392,7 @@
           ],
         },
         {
-          name: "AI-智联海投助手",
+          name: "AI-智联招聘海投助手",
           desc: "智联招聘 · 液态玻璃 AI 求职工作台",
           links: [
             {
@@ -9391,6 +9391,8 @@
     limitReached: false,
     riskPause: null,
     riskPending: "",
+    scheduleLogged: false,
+    autoShutdownTriggered: false,
     queueActiveCity: "",
     queueWaitingCity: "",
 
@@ -9828,9 +9830,18 @@
     let detail = "配置筛选条件后点击启动";
     let badge = "就绪";
 
+    const scheduledStartAt = !chat ? parseScheduledStartAt(settings.scheduledStartAt) : 0;
+    const waitingSchedule =
+      !chat && !!scheduledStartAt && Date.now() < scheduledStartAt;
+
     if (state.isRunning) {
       status = "running";
-      if (chat) {
+      if (waitingSchedule) {
+        status = "waiting";
+        main = "定时等待中";
+        detail = `将在 ${formatScheduledStartAt(scheduledStartAt)} 自动开始投递`;
+        badge = "定时投递";
+      } else if (chat) {
         main = "智能聊天运行中";
         const info =
           typeof Core !== "undefined" && Core.getCurrentChatInfo
@@ -9868,7 +9879,7 @@
         if (currentTitle) parts.push(currentTitle);
         detail = parts.join(" · ");
       }
-      badge = "运行中";
+      if (!waitingSchedule) badge = "运行中";
     } else if (pause) {
       if (pause.level === "daily_limit") {
         status = "error";
@@ -9939,7 +9950,9 @@
     }
     if (elements.logConsoleState) {
       const dotState = state.isRunning
-        ? "运行中"
+        ? info.status === "waiting"
+          ? "定时等待"
+          : "运行中"
         : state.riskPause
         ? "已暂停"
         : TaskQueue.getWaitingCity()
@@ -12539,7 +12552,8 @@
     "desktopNotify", "autoTakeoverOnKeyMessage", "recruiterActivityStatus",
     "excludeHeadhunters", "dedupeCompanies", "humanizeMode", "officialExperience",
     "officialEducation", "dailyApplyLimit", "randomDelayEnabled", "randomDelayMin",
-    "randomDelayMax", "activeHours", "clickDelay", "jobFilterPreferences",
+    "randomDelayMax", "activeHours", "scheduledStartAt", "autoShutdownEnabled",
+    "autoShutdownDelaySec", "shutdownHelperToken", "clickDelay", "jobFilterPreferences",
     "greetingsList", "theme", "useAiReply", "aiReplyCount", "lastAiDate",
     "processedHRs", "sentGreetingsHRs", "sentResumeHRs", "sentImageResumeHRs",
     "manualTakeoverHRs", "haitouQueueStateV1", "endedHRs", "appliedCompanies",
@@ -12569,6 +12583,154 @@
     if (start === end) return true;
     const hour = new Date().getHours();
     return start < end ? hour >= start && hour < end : hour >= start || hour < end;
+  }
+
+  function parseScheduledStartAt(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return 0;
+    const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(text);
+    if (!match) return 0;
+    const date = new Date(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3]),
+      Number(match[4]),
+      Number(match[5]),
+      0,
+      0
+    );
+    const ms = date.getTime();
+    return Number.isFinite(ms) ? ms : 0;
+  }
+
+  function formatScheduledStartAt(ms) {
+    const date = new Date(ms);
+    const pad = (value) => String(value).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+      date.getDate()
+    )} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  const SHUTDOWN_HELPER_URL = "http://127.0.0.1:47821";
+
+  function callShutdownHelper(path, payload = {}, timeout = 6000) {
+    return new Promise((resolve, reject) => {
+      const url = `${SHUTDOWN_HELPER_URL}${path}`;
+      const data = JSON.stringify(payload || {});
+      const headers = { "Content-Type": "application/json" };
+      if (typeof GM_xmlhttpRequest === "function") {
+        GM_xmlhttpRequest({
+          method: "POST",
+          url,
+          headers,
+          data,
+          timeout,
+          onload: (response) => {
+            let json = null;
+            try {
+              json = JSON.parse(response.responseText || "{}");
+            } catch (e) {
+              json = null;
+            }
+            resolve({
+              status: Number(response.status) || 0,
+              data: json,
+              text: response.responseText || "",
+            });
+          },
+          onerror: (error) => {
+            reject(
+              new Error(
+                (error && (error.error || error.message)) || "无法连接关机助手"
+              )
+            );
+          },
+          ontimeout: () => reject(new Error("关机助手请求超时")),
+        });
+        return;
+      }
+      fetch(url, {
+        method: "POST",
+        headers,
+        body: data,
+      })
+        .then(async (response) => {
+          const text = await response.text();
+          let json = null;
+          try {
+            json = JSON.parse(text || "{}");
+          } catch (e) {
+            json = null;
+          }
+          resolve({
+            status: response.status,
+            data: json,
+            text,
+          });
+        })
+        .catch((error) => reject(new Error(error.message || "无法连接关机助手")));
+    });
+  }
+
+  async function testShutdownHelperConnection(token) {
+    const result = await callShutdownHelper("/ping", { token }, 5000);
+    if (result.status !== 200 || !result.data || !result.data.ok) {
+      throw new Error(
+        (result.data && result.data.error) || `HTTP ${result.status}`
+      );
+    }
+    return true;
+  }
+
+  async function maybeAutoShutdown(reason) {
+    if (!settings.autoShutdownEnabled) return false;
+    if (typeof isChatRunContext === "function" && isChatRunContext()) return false;
+    if (state.autoShutdownTriggered) return false;
+    state.autoShutdownTriggered = true;
+    const parsedDelay = parseInt(settings.autoShutdownDelaySec, 10);
+    const delay = Math.min(
+      3600,
+      Math.max(0, Number.isFinite(parsedDelay) ? parsedDelay : 60)
+    );
+    const token = String(settings.shutdownHelperToken || "").trim();
+    Core.log(`投递已完成（${reason}），准备执行自动关机...`);
+    if (!token) {
+      Core.log(
+        "自动关机未执行：请先在「高级策略」填写关机助手令牌，并确保已运行 shutdown-helper.ps1"
+      );
+      NotifyCenter.notify(
+        `${RiskControl.platformLabel()} 自动关机未执行`,
+        "未配置关机助手令牌，请先在高级策略填写",
+        { level: "high", type: "error", tag: "auto-shutdown", sound: true }
+      );
+      return false;
+    }
+    try {
+      const result = await callShutdownHelper("/shutdown", { token, delay }, 8000);
+      if (result.status !== 200 || !result.data || !result.data.ok) {
+        throw new Error(
+          (result.data && result.data.error) || `HTTP ${result.status}`
+        );
+      }
+      const delayText = delay > 0 ? `将在 ${delay} 秒后关机` : "即将关机";
+      Core.log(`自动关机指令已发送，${delayText}`);
+      NotifyCenter.notify(
+        `${RiskControl.platformLabel()} 自动关机`,
+        `投递已完成，${delayText}`,
+        { level: "critical", type: "info", tag: "auto-shutdown", sound: true }
+      );
+      return true;
+    } catch (error) {
+      Core.log(
+        `自动关机失败：${(error && error.message) || "无法连接关机助手"}（请确认已在本机运行 shutdown-helper.ps1 且令牌一致）`
+      );
+      NotifyCenter.notify(
+        `${RiskControl.platformLabel()} 自动关机失败`,
+        "无法连接关机助手，请确认关机助手正在运行且令牌一致",
+        { level: "high", type: "error", tag: "auto-shutdown-error", sound: true }
+      );
+      return false;
+    }
   }
 
   function splitConfigList(value) {
@@ -13106,6 +13268,21 @@
         }
         if (snapshot.activeHours !== undefined) {
           settings.activeHours = String(snapshot.activeHours || "");
+        }
+        if (snapshot.scheduledStartAt !== undefined) {
+          settings.scheduledStartAt = String(snapshot.scheduledStartAt || "");
+        }
+        if (snapshot.autoShutdownEnabled !== undefined) {
+          settings.autoShutdownEnabled =
+            String(snapshot.autoShutdownEnabled) === "true";
+        }
+        if (snapshot.autoShutdownDelaySec !== undefined) {
+          const delay = parseInt(snapshot.autoShutdownDelaySec, 10);
+          settings.autoShutdownDelaySec =
+            Number.isFinite(delay) && delay >= 0 && delay <= 3600 ? delay : 60;
+        }
+        if (snapshot.shutdownHelperToken !== undefined) {
+          settings.shutdownHelperToken = String(snapshot.shutdownHelperToken || "");
         }
       } catch (e) {
         // ignore
@@ -14031,6 +14208,11 @@
       "开启「按地区顺序」后会生成跨城市任务队列；当前页面没有下一城市岗位时会暂停并提醒，切换城市后点击「继续海投」即可，不重复处理已完成岗位。",
       "临时「操作频繁 / 请求频繁 / 休息一会再试」进入约 5 分钟冷却并自动继续；每日上限自动停止并保留断点；验证码 / 安全验证 / 账号安全风控会立即暂停并等待人工处理后继续。",
       "被人工接管的会话会暂停 AI 自动回复，可在聊天页点击按钮恢复自动回复；恢复后关键消息仍会提醒。",
+    ]);
+    addDetail("定时投递与自动关机", [
+      "在「高级策略 → 定时开始投递」设置日期时间后，点击「启动海投」会先等待到设定时间再自动开始；留空表示立即开始，运行时段仍会生效。",
+      "开启「投递完成后自动关机」后，任务队列全部完成或达到每日上限时会调用本机关机助手。需先在电脑上运行 shutdown-helper.ps1 并填写生成的令牌；关机倒计时默认 60 秒，可在设置中调整。",
+      "关机助手仅监听本机 127.0.0.1:47821，并校验令牌；如临时取消关机，可在 Windows 命令行执行 shutdown /a。",
     ]);
     addDetail("备份与跨端迁移", [
       "导出 JSON 后可在 Android 端 BOSS Auto / 智联 Auto 的「配置与数据备份」中导入，也可在本脚本中导入 Android 端导出的 JSON。",
@@ -15264,6 +15446,16 @@
 
     communicationMode: localStorage.getItem("communicationMode") || "new-only",
     activeHours: localStorage.getItem("activeHours") || "",
+    scheduledStartAt: localStorage.getItem("scheduledStartAt") || "",
+    autoShutdownEnabled: localStorage.getItem("autoShutdownEnabled") === "true",
+    autoShutdownDelaySec: (() => {
+      const value = parseInt(
+        localStorage.getItem("autoShutdownDelaySec") || "60",
+        10
+      );
+      return Number.isFinite(value) && value >= 0 && value <= 3600 ? value : 60;
+    })(),
+    shutdownHelperToken: localStorage.getItem("shutdownHelperToken") || "",
     desktopNotify: localStorage.getItem("desktopNotify") !== "false",
     autoTakeoverOnKeyMessage:
       localStorage.getItem("autoTakeoverOnKeyMessage") !== "false",
@@ -15387,6 +15579,24 @@
       String(settings.randomDelayMax ?? 0)
     );
     localStorage.setItem("activeHours", settings.activeHours || "");
+    localStorage.setItem("scheduledStartAt", settings.scheduledStartAt || "");
+    localStorage.setItem(
+      "autoShutdownEnabled",
+      String(!!settings.autoShutdownEnabled)
+    );
+    const shutdownDelayValue = parseInt(settings.autoShutdownDelaySec, 10);
+    localStorage.setItem(
+      "autoShutdownDelaySec",
+      String(
+        Number.isFinite(shutdownDelayValue)
+          ? Math.min(3600, Math.max(0, shutdownDelayValue))
+          : 60
+      )
+    );
+    localStorage.setItem(
+      "shutdownHelperToken",
+      String(settings.shutdownHelperToken || "").trim()
+    );
 
     if (state.settings) {
       Object.assign(state.settings, settings);
@@ -17262,6 +17472,108 @@
     });
     activeHoursSetting.append(activeHoursInput);
 
+    const scheduledStartResult = createSettingItem(
+      "定时开始投递",
+      "设置日期时间后，点击「启动海投」将等待到该时间自动开始；留空表示立即开始（运行时段仍会生效）",
+      () => document.getElementById("scheduled-start-at-input")
+    );
+    const scheduledStartSetting = scheduledStartResult.settingItem;
+    const scheduledStartInput = document.createElement("input");
+    scheduledStartInput.id = "scheduled-start-at-input";
+    scheduledStartInput.type = "datetime-local";
+    scheduledStartInput.className = "bhp-input";
+    scheduledStartInput.value = settings.scheduledStartAt || "";
+    scheduledStartInput.addEventListener("input", () => {
+      settings.scheduledStartAt = scheduledStartInput.value || "";
+    });
+    scheduledStartSetting.append(scheduledStartInput);
+
+    const autoShutdownSetting = createToggleSetting({
+      id: "auto-shutdown-enabled",
+      title: "投递完成后自动关机",
+      description:
+        "任务队列全部完成或达到每日上限后，通过本机关机助手自动关闭电脑；需先运行关机助手并填写下方令牌",
+      value: !!settings.autoShutdownEnabled,
+      requiresActivation: false,
+      onChange: (checked) => {
+        settings.autoShutdownEnabled = checked;
+      },
+    });
+
+    const autoShutdownDelayResult = createSettingItem(
+      "关机倒计时（秒）",
+      "投递完成后延迟多久关机，默认 60 秒；设为 0 立即关机，最多 3600 秒",
+      () => document.getElementById("auto-shutdown-delay")
+    );
+    const autoShutdownDelaySetting = autoShutdownDelayResult.settingItem;
+    const autoShutdownDelayInput = document.createElement("input");
+    autoShutdownDelayInput.id = "auto-shutdown-delay";
+    autoShutdownDelayInput.type = "number";
+    autoShutdownDelayInput.min = "0";
+    autoShutdownDelayInput.max = "3600";
+    autoShutdownDelayInput.step = "1";
+    autoShutdownDelayInput.className = "bhp-input";
+    autoShutdownDelayInput.value = String(settings.autoShutdownDelaySec ?? 60);
+    autoShutdownDelayInput.addEventListener("input", () => {
+      const value = parseInt(autoShutdownDelayInput.value, 10);
+      settings.autoShutdownDelaySec =
+        Number.isFinite(value) && value >= 0 ? Math.min(3600, value) : 60;
+    });
+    autoShutdownDelaySetting.append(autoShutdownDelayInput);
+
+    const shutdownTokenResult = createSettingItem(
+      "关机助手令牌",
+      "在电脑上运行 shutdown-helper.ps1 后复制生成的令牌填入此处；点击右侧按钮可测试连接，令牌仅保存在本地浏览器",
+      () => document.getElementById("shutdown-helper-token")
+    );
+    const shutdownTokenSetting = shutdownTokenResult.settingItem;
+    const shutdownTokenRow = document.createElement("div");
+    shutdownTokenRow.style.display = "flex";
+    shutdownTokenRow.style.gap = "8px";
+    shutdownTokenRow.style.alignItems = "center";
+    shutdownTokenRow.style.marginTop = "8px";
+    const shutdownTokenInput = document.createElement("input");
+    shutdownTokenInput.id = "shutdown-helper-token";
+    shutdownTokenInput.type = "text";
+    shutdownTokenInput.className = "bhp-input";
+    shutdownTokenInput.autocomplete = "off";
+    shutdownTokenInput.spellcheck = false;
+    shutdownTokenInput.placeholder = "运行关机助手后复制令牌";
+    shutdownTokenInput.value = settings.shutdownHelperToken || "";
+    shutdownTokenInput.style.flex = "1";
+    shutdownTokenInput.addEventListener("input", () => {
+      settings.shutdownHelperToken = shutdownTokenInput.value.trim();
+    });
+    const shutdownTestBtn = createTextButton("测试关机助手", "ghost", async () => {
+      settings.shutdownHelperToken = shutdownTokenInput.value.trim();
+      if (!settings.shutdownHelperToken) {
+        showNotification("请先填写关机助手令牌", "error");
+        shutdownTokenInput.focus();
+        return;
+      }
+      shutdownTestBtn.disabled = true;
+      const originalText = shutdownTestBtn.textContent;
+      shutdownTestBtn.textContent = "测试中...";
+      try {
+        saveSettings();
+        await testShutdownHelperConnection(settings.shutdownHelperToken);
+        showNotification("关机助手连接成功");
+      } catch (error) {
+        showNotification(
+          `关机助手连接失败：${(error && error.message) || "请确认已运行关机助手且令牌一致"}`,
+          "error"
+        );
+      } finally {
+        shutdownTestBtn.disabled = false;
+        shutdownTestBtn.textContent = originalText;
+      }
+    });
+    shutdownTestBtn.style.whiteSpace = "nowrap";
+    shutdownTestBtn.style.padding = "8px 12px";
+    shutdownTestBtn.style.fontSize = "12px";
+    shutdownTokenRow.append(shutdownTokenInput, shutdownTestBtn);
+    shutdownTokenSetting.append(shutdownTokenRow);
+
     advancedSettingsPanel.append(
       autoReplySetting,
       desktopNotifySetting,
@@ -17275,7 +17587,11 @@
       randomDelaySetting,
       imageResumeSetting,
       recruiterStatusSetting,
-      activeHoursSetting
+      activeHoursSetting,
+      scheduledStartSetting,
+      autoShutdownSetting,
+      autoShutdownDelaySetting,
+      shutdownTokenSetting
     );
 
     aiTab.addEventListener("click", () => {
@@ -20516,6 +20832,9 @@
             "今日沟通/投递已达上限，已自动停止海投，进度已保存",
             { level: "critical", type: "error", tag: "risk-daily-limit", sound: true }
           );
+          if (typeof maybeAutoShutdown === "function") {
+            maybeAutoShutdown("平台提示今日上限");
+          }
         } else {
           Core.log(`检测到 ${platform} 每日上限提示，请明天再试`);
         }
@@ -21828,6 +22147,9 @@
         const effectiveText =
           dialogText || noticeLabel || (riskInfo.level === "daily_limit" ? "今日沟通已达上限" : "操作频繁，请稍后再试");
         RiskControl.handleNotice(effectiveText, "modal");
+        if (riskInfo.level === "daily_limit" && typeof maybeAutoShutdown === "function") {
+          maybeAutoShutdown("平台提示今日上限");
+        }
       }
     },
 
@@ -22124,7 +22446,7 @@
     },
 
     async startProcessing() {
-      if (!ZhaopinSite.isChatPage()) await this.autoScrollJobList();
+      let jobListPreloaded = false;
 
       while (state.isRunning) {
         if (this._listRefreshPending) {
@@ -22134,6 +22456,26 @@
         if (typeof ForceGate !== "undefined" && ForceGate.started && ForceGate.isBlocked()) {
           ForceGate.stopRunning();
           break;
+        }
+        const scheduleAt = ZhaopinSite.isChatPage()
+          ? 0
+          : parseScheduledStartAt(settings.scheduledStartAt);
+        if (scheduleAt && Date.now() < scheduleAt) {
+          if (!state.scheduleLogged) {
+            state.scheduleLogged = true;
+            this.log(
+              `定时投递：将在 ${formatScheduledStartAt(scheduleAt)} 自动开始，等待中...`
+            );
+            updateRunStatus();
+          }
+          await this.delay(5000);
+          continue;
+        }
+        if (state.scheduleLogged) {
+          state.scheduleLogged = false;
+          if (scheduleAt && Date.now() >= scheduleAt) {
+            this.log("已到定时投递时间，开始自动投递");
+          }
         }
         const hourRule = settings.activeHours || "";
         if (!isWithinActiveHours(hourRule)) {
@@ -22148,6 +22490,11 @@
           continue;
         }
         state.activeHoursLogged = false;
+        if (!jobListPreloaded && !ZhaopinSite.isChatPage()) {
+          jobListPreloaded = true;
+          await this.autoScrollJobList();
+          if (!state.isRunning) break;
+        }
         // 后台标签页 / 最小化 / 息屏时不再暂停：定时器由 Worker 调度，自动流程持续运行
         // 每次循环校验一次 VIP 卡密签名与有效期，防止篡改本地标记
         ActivationManager.refreshActivation();
@@ -22427,6 +22774,7 @@
         updateDailyApplyDisplay();
         updateRunStatus();
         renderQueuePanel();
+        maybeAutoShutdown("任务队列已完成");
         return result;
       }
       this.log(
@@ -22701,6 +23049,7 @@
         );
         updateDailyApplyDisplay();
         toggleProcess();
+        maybeAutoShutdown("达到每日投递上限");
         return;
       }
 
@@ -22783,6 +23132,7 @@
             if (TaskQueue.isManaged()) TaskQueue.syncStats();
             this.log("今日投递已达上限，自动停止");
             toggleProcess();
+            maybeAutoShutdown("达到每日投递上限");
           }
         } else if (state.riskPause || state.limitReached || state.riskPending) {
           this.log(
@@ -24403,6 +24753,8 @@
     state.limitReached = false;
     state.riskPending = "";
     state.activeHoursLogged = false;
+    state.scheduleLogged = false;
+    state.autoShutdownTriggered = false;
     state.jobList = [];
     Core.humanizeState = {
       actions: 0,
@@ -24770,6 +25122,12 @@
   };
 
   const RELEASE_NOTES = {
+    "1.7.5": [
+      "新增：定时投递，可在「高级策略」设置开始日期与时间，到点自动开始投递",
+      "新增：投递完成后自动关机，支持关机倒计时与关机助手令牌配置（需在电脑上运行本机关机助手）",
+      "改进：脚本更名为 AI-智联招聘海投助手，界面、帮助中心与文档同步更新",
+      "改进：定时等待期间显示等待状态，不会提前滚动加载岗位列表"
+    ],
     "1.7.3": [
       "新增：版本更新后首次进入页面自动显示本次更新内容",
       "修复：实习岗位日薪（￥150-200/天、150-200/天、￥180/天、日薪）无法识别与筛选",
@@ -26169,6 +26527,26 @@
     const activeHoursInputEl = document.getElementById("active-hours-input");
     if (activeHoursInputEl) {
       activeHoursInputEl.value = settings.activeHours || "";
+    }
+
+    const scheduledStartInputEl = document.getElementById("scheduled-start-at-input");
+    if (scheduledStartInputEl) {
+      scheduledStartInputEl.value = settings.scheduledStartAt || "";
+    }
+
+    const autoShutdownInputEl = document.getElementById("toggle-auto-shutdown-enabled");
+    if (autoShutdownInputEl) {
+      autoShutdownInputEl.checked = !!settings.autoShutdownEnabled;
+    }
+
+    const autoShutdownDelayInputEl = document.getElementById("auto-shutdown-delay");
+    if (autoShutdownDelayInputEl) {
+      autoShutdownDelayInputEl.value = String(settings.autoShutdownDelaySec ?? 60);
+    }
+
+    const shutdownTokenInputEl = document.getElementById("shutdown-helper-token");
+    if (shutdownTokenInputEl) {
+      shutdownTokenInputEl.value = settings.shutdownHelperToken || "";
     }
 
     syncToggleVisuals();
