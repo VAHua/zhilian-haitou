@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联招聘海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.7.6
+// @version      1.7.7
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化、定时投递、投递完成后自动关机、跨城市任务队列与断点续投、风控分级与验证码暂停通知、HR 在线优先与匹配度排序、关键消息提醒与人工接管、日志导出与运行状态、配置备份与 Android 模块互通、诊断与帮助中心
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -364,7 +364,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.7.6",
+    version: "1.7.7",
     copyright: "© 2026 VAH",
   };
 
@@ -13155,6 +13155,13 @@
         min_delay_ms: String(delayMinMs),
         max_delay_ms: String(delayMaxMs),
         active_hours: String(settings.activeHours || ""),
+        daily_start_time: (() => {
+          const parsed = parseDailyStartTime(settings.dailyStartTime);
+          return parsed == null ? "" : formatDailyStartTime(parsed);
+        })(),
+        delivery_weekdays: normalizeDeliveryWeekdays(
+          settings.deliveryWeekdays
+        ).join(","),
         long_pause_enabled: settings.humanizeMode !== false,
         experience_filters: experienceToAndroid(settings.officialExperience),
         education_filters: educationToAndroid(settings.officialEducation),
@@ -13566,6 +13573,19 @@
         }
         if (config.active_hours !== undefined) {
           settings.activeHours = String(config.active_hours || "");
+        }
+        if (config.daily_start_time !== undefined) {
+          const parsedDailyStart = parseDailyStartTime(config.daily_start_time);
+          settings.dailyStartTime =
+            parsedDailyStart == null ? "" : formatDailyStartTime(parsedDailyStart);
+        }
+        if (config.delivery_weekdays !== undefined) {
+          const rawDays = Array.isArray(config.delivery_weekdays)
+            ? config.delivery_weekdays
+            : splitConfigList(config.delivery_weekdays)
+                .map((value) => parseInt(value, 10))
+                .filter((value) => Number.isInteger(value));
+          settings.deliveryWeekdays = normalizeDeliveryWeekdays(rawDays);
         }
         if (config.custom_greeting !== undefined) {
           const list = customTextToGreetings(config.custom_greeting);
@@ -25364,6 +25384,10 @@
   };
 
   const RELEASE_NOTES = {
+    "1.7.7": [
+      "改进：与 Android 模块 JSON 备份互通新增每日开始投递时间、投递工作日字段的双向同步",
+      "改进：Android 模块同步新增每日开始投递时间与投递工作日设置，与脚本保持一致"
+    ],
     "1.7.6": [
       "改进：定时投递改为「每日开始投递时间」，每天到点后自动开始，支持留空不限制",
       "新增：投递工作日设置，可按周一至周日勾选或快速选择工作日 / 周末；非投递工作日自动等待",
