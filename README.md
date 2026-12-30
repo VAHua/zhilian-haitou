@@ -4,7 +4,7 @@
 >
 > 上传简历 → AI 提炼亮点 → 精准筛选岗位 → 智能沟通跟进 → 投递数据复盘。把重复繁琐的事交给工具，把时间留给面试和选择。
 
-- **当前版本**：1.7.10
+- **当前版本**：1.7.11
 - **作者**：VAH
 - **许可证**：GPL-3.0-or-later（GNU General Public License v3.0 or later）
 - **适用站点**：`https://www.zhaopin.com/*`、`https://i.zhaopin.com/*`
@@ -563,6 +563,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ---
 
 ## 更新日志
+
+### 1.7.11（2026-12-30）
+
+- 修复：无弹窗限流提示场景下，风控 / 限流识别定时器因缺少提示元素查找方法而报错的问题，提升页面运行稳定性
 
 ### 1.7.10（2026-12-30）
 
