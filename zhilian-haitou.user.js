@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联招聘海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.7.14
+// @version      1.7.15
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化、定时投递、投递完成后自动关机、跨城市任务队列与断点续投、风控分级与验证码暂停通知、HR 在线优先与匹配度排序、关键消息提醒与人工接管、日志导出与运行状态、配置备份与 Android 模块互通、诊断与帮助中心
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -365,7 +365,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.7.14",
+    version: "1.7.15",
     copyright: "© 2026 VAH",
   };
 
@@ -16125,8 +16125,6 @@
     HOMEPAGE_URL: "https://github.com/VAHua/zhilian-haitou",
     CHECK_INTERVAL: 30 * 60 * 1000,
     DISMISS_KEY: "vah_update_dismissed_version",
-    CHANGELOG_URL:
-      "https://github.com/VAHua/zhilian-haitou/blob/main/README.md#%E6%9B%B4%E6%96%B0%E6%97%A5%E5%BF%97",
     GREASY_URL:
       "https://greasyfork.org/zh-CN/scripts/611163-ai-%E6%99%BA%E8%81%94%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B",
   };
@@ -16136,61 +16134,6 @@
     checking: false,
     notifiedVersion: "",
     timer: null,
-
-    notifyUpdatedVersion() {
-      const versionKey = "vah_last_run_version";
-      let previous = "";
-      try {
-        previous =
-          localStorage.getItem(versionKey) ||
-          localStorage.getItem(STORAGE.UPDATE_NOTES_SEEN) ||
-          "";
-      } catch (e) {
-        return;
-      }
-      if (!previous) {
-        try {
-          localStorage.setItem(versionKey, BRAND.version);
-        } catch (e) {
-          // 忽略存储异常
-        }
-        return;
-      }
-      try {
-        localStorage.setItem(versionKey, BRAND.version);
-      } catch (e) {
-        // 忽略存储异常
-      }
-      if (previous === BRAND.version) return;
-      if (this.compareVersions(BRAND.version, previous) <= 0) return;
-      let opened = false;
-      try {
-        if (typeof GM_openInTab === "function") {
-          GM_openInTab(AUTO_UPDATE.CHANGELOG_URL, {
-            active: true,
-            insert: true,
-            setParent: true,
-          });
-          opened = true;
-        } else {
-          const tab = window.open(
-            AUTO_UPDATE.CHANGELOG_URL,
-            "_blank",
-            "noopener,noreferrer"
-          );
-          opened = !!tab;
-        }
-      } catch (e) {
-        opened = false;
-      }
-      if (opened) {
-        try {
-          localStorage.setItem(STORAGE.UPDATE_NOTES_SEEN, BRAND.version);
-        } catch (e) {
-          // 忽略存储异常
-        }
-      }
-    },
 
     start() {
       setTimeout(() => this.check(false), 1800);
@@ -25813,6 +25756,10 @@
   };
 
   const RELEASE_NOTES = {
+    "1.7.15": [
+      "取消：脚本更新后自动打开 GitHub README 更新日志标签页的功能",
+      "保留：检测到新版本时点击「前往更新」打开 Greasy Fork 更新页完成更新"
+    ],
     "1.7.14": [
       "修复：点击「立即更新」在 Chrome 152+ / 新版 Tampermonkey 下只打开 raw 源码页、无法安装的问题",
       "改进：更新按钮改为「前往更新」，打开 Greasy Fork 脚本页点击绿色更新按钮即可完成更新"
@@ -26335,7 +26282,6 @@
   async function init() {
     try {
       installScrollIsolation();
-      AutoUpdate.notifyUpdatedVersion();
       let autoResumeAfterRefresh = false;
       try {
         autoResumeAfterRefresh =
