@@ -4,7 +4,7 @@
 >
 > 上传简历 → AI 提炼亮点 → 精准筛选岗位 → 智能沟通跟进 → 投递数据复盘。把重复繁琐的事交给工具，把时间留给面试和选择。
 
-- **当前版本**：1.7.8
+- **当前版本**：1.7.9
 - **作者**：VAH
 - **许可证**：GPL-3.0-or-later（GNU General Public License v3.0 or later）
 - **适用站点**：`https://www.zhaopin.com/*`、`https://i.zhaopin.com/*`
@@ -18,6 +18,8 @@
 - **AI-智联招聘海投助手**（本项目）：[Greasy Fork](https://greasyfork.org/zh-CN/scripts/611163-ai-%E6%99%BA%E8%81%94%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B) · [ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9670)
 - **AI-BOSS直聘海投助手**（BOSS直聘）：[Greasy Fork](https://greasyfork.org/zh-CN/scripts/611004-ai-boss%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B) · [ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9655)
 - **AI-猎聘海投助手**（猎聘）：[Greasy Fork](https://greasyfork.org/zh-CN/scripts/613712-ai-%E7%8C%8E%E8%81%98%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B) · [ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9923)
+- **AI-前程无忧51job海投助手**（前程无忧）：[GitHub](https://github.com/VAHua/51job-haitou)（Greasy Fork / ScriptCat 上架后更新）
+- **AI-鱼泡招聘海投助手**（鱼泡招聘）：[GitHub](https://github.com/VAHua/yupao-haitou)（Greasy Fork / ScriptCat 上架后更新）
 
 ### Xposed 模块
 
@@ -437,8 +439,8 @@ AI 每次回复前会先输出一个 JSON 结构化判断，脚本据此执行�
 | ------ | ------:| ------------------------------ | -------------------------------------------------------------- |
 | 月卡   | ￥9.9  | 30 天 | [立即购买月卡](https://www.qianxun1688.com/details/16861167)   |
 | 永久卡 | ￥19.9 | 长期有效 | [立即购买永久卡](https://www.qianxun1688.com/details/6E4439B3) |
-| BOSS+智联通用月卡 | ￥15.9 | 30 天 | [立即购买通用月卡](https://www.qianxun1688.com/details/ECDE1902) |
-| BOSS+智联通用永久卡 | ￥29.9 | 长期有效 | [立即购买通用永久卡](https://www.qianxun1688.com/details/81549B42) |
+| 全平台通用月卡（30 天） | ￥39.9 | 30 天 | [立即购买通用月卡](https://www.qianxun1688.com/details/ECDE1902) |
+| 全平台通用永久卡 | ￥59.9 | 长期有效 | [立即购买通用永久卡](https://www.qianxun1688.com/details/81549B42) |
 
 ### 开通说明
 
@@ -561,6 +563,13 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ---
 
 ## 更新日志
+
+### 1.7.9（2026-12-30）
+
+- 修复：设置弹窗 / 面板滚动时带动智联页面滚动的问题，滚轮事件与背景滚动已隔离
+- 新增：多日未读自动跟进（默认投递满 3 天仍无回复时，在聊天页打开对应会话后自动发送一次跟进话术，可在「高级设置」配置间隔天数、每日上限与话术）
+- 调整：全平台通用月卡 ￥39.9 / 通用永久卡 ￥59.9，五端通用（BOSS / 智联 / 猎聘 / 前程无忧 / 鱼泡）
+- 更新：友情链接与文档补充 AI-前程无忧51job海投助手、AI-鱼泡招聘海投助手
 
 ### 1.7.8
 
