@@ -4,7 +4,7 @@
 >
 > 上传简历 → AI 提炼亮点 → 精准筛选岗位 → 智能沟通跟进 → 投递数据复盘。把重复繁琐的事交给工具，把时间留给面试和选择。
 
-- **当前版本**：1.7.15
+- **当前版本**：1.7.16
 - **作者**：VAH
 - **许可证**：GPL-3.0-or-later（GNU General Public License v3.0 or later）
 - **适用站点**：`https://www.zhaopin.com/*`、`https://i.zhaopin.com/*`
@@ -563,6 +563,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ---
 
 ## 更新日志
+
+### 1.7.16（2026-12-30）
+
+- 调整：检测到新版本时的「前往更新」改为打开 ScriptCat 脚本页（国内可直接访问），不再跳转 Greasy Fork
 
 ### 1.7.15（2026-12-30）
 
