@@ -4,7 +4,7 @@
 >
 > 上传简历 → AI 提炼亮点 → 精准筛选岗位 → 智能沟通跟进 → 投递数据复盘。把重复繁琐的事交给工具，把时间留给面试和选择。
 
-- **当前版本**：1.7.11
+- **当前版本**：1.7.12
 - **作者**：VAH
 - **许可证**：GPL-3.0-or-later（GNU General Public License v3.0 or later）
 - **适用站点**：`https://www.zhaopin.com/*`、`https://i.zhaopin.com/*`
@@ -15,11 +15,11 @@
 
 ### 同系列脚本
 
-- **AI-智联招聘海投助手**（本项目）：[Greasy Fork](https://greasyfork.org/zh-CN/scripts/611163-ai-%E6%99%BA%E8%81%94%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B) · [ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9670)
 - **AI-BOSS直聘海投助手**（BOSS直聘）：[Greasy Fork](https://greasyfork.org/zh-CN/scripts/611004-ai-boss%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B) · [ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9655)
+- **AI-智联招聘海投助手**（智联招聘）：[Greasy Fork](https://greasyfork.org/zh-CN/scripts/611163-ai-%E6%99%BA%E8%81%94%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B) · [ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9670)
 - **AI-猎聘海投助手**（猎聘）：[Greasy Fork](https://greasyfork.org/zh-CN/scripts/613712-ai-%E7%8C%8E%E8%81%98%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B) · [ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9923)
-- **AI-前程无忧51job海投助手**（前程无忧）：[ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9935) · [GitHub](https://github.com/VAHua/51job-haitou)（Greasy Fork 上架后更新）
-- **AI-鱼泡招聘海投助手**（鱼泡招聘）：[ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9936) · [GitHub](https://github.com/VAHua/yupao-haitou)（Greasy Fork 上架后更新）
+- **AI-前程无忧51job海投助手**（前程无忧51job）：[Greasy Fork](https://greasyfork.org/zh-CN/scripts/613832-ai-%E5%89%8D%E7%A8%8B%E6%97%A0%E5%BF%A751job%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B) · [ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9935)
+- **AI-鱼泡招聘海投助手**（鱼泡招聘）：[Greasy Fork](https://greasyfork.org/zh-CN/scripts/613833-ai-%E9%B1%BC%E6%B3%A1%E6%8B%9B%E8%81%98%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B) · [ScriptCat](https://scriptcat.org/zh-CN/script-show-page/9936)
 
 ### Xposed 模块
 
@@ -563,6 +563,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ---
 
 ## 更新日志
+
+### 1.7.12（2026-12-30）
+
+- 更新：AI-前程无忧51job海投助手、AI-鱼泡招聘海投助手已上架 Greasy Fork（613832 / 613833），友情链接与文档同步补充官方 Greasy Fork 地址
+- 新增：GitHub 仓库已配置 Greasy Fork Webhook，推送 `greasyfork` 分支后 Greasy Fork 自动同步更新
 
 ### 1.7.11（2026-12-30）
 
