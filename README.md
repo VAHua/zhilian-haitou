@@ -4,7 +4,7 @@
 >
 > 上传简历 → AI 提炼亮点 → 精准筛选岗位 → 智能沟通跟进 → 投递数据复盘。把重复繁琐的事交给工具，把时间留给面试和选择。
 
-- **当前版本**：1.7.14
+- **当前版本**：1.7.15
 - **作者**：VAH
 - **许可证**：GPL-3.0-or-later（GNU General Public License v3.0 or later）
 - **适用站点**：`https://www.zhaopin.com/*`、`https://i.zhaopin.com/*`
@@ -563,6 +563,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ---
 
 ## 更新日志
+
+### 1.7.15（2026-12-30）
+
+- 取消：脚本更新后自动打开 GitHub README 更新日志标签页的功能
+- 保留：检测到新版本时的「前往更新」按钮，点击打开 Greasy Fork 更新页完成更新
 
 ### 1.7.14（2026-12-30）
 
