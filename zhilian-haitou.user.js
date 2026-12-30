@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联招聘海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.7.13
+// @version      1.7.14
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化、定时投递、投递完成后自动关机、跨城市任务队列与断点续投、风控分级与验证码暂停通知、HR 在线优先与匹配度排序、关键消息提醒与人工接管、日志导出与运行状态、配置备份与 Android 模块互通、诊断与帮助中心
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -365,7 +365,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.7.13",
+    version: "1.7.14",
     copyright: "© 2026 VAH",
   };
 
@@ -16127,6 +16127,8 @@
     DISMISS_KEY: "vah_update_dismissed_version",
     CHANGELOG_URL:
       "https://github.com/VAHua/zhilian-haitou/blob/main/README.md#%E6%9B%B4%E6%96%B0%E6%97%A5%E5%BF%97",
+    GREASY_URL:
+      "https://greasyfork.org/zh-CN/scripts/611163-ai-%E6%99%BA%E8%81%94%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B",
   };
 
   const AutoUpdate = {
@@ -16327,7 +16329,7 @@
           <div class="bhp-update-banner-desc"></div>
         </div>
         <div class="bhp-update-banner-actions">
-          <button type="button" class="bhp-update-btn">立即更新</button>
+          <button type="button" class="bhp-update-btn">前往更新</button>
           <button type="button" class="bhp-update-dismiss" title="忽略此版本">忽略</button>
         </div>
       `;
@@ -16370,7 +16372,7 @@
       }
       banner.querySelector(".bhp-update-version").textContent = `v${info.version}`;
       banner.querySelector(".bhp-update-banner-desc").textContent =
-        `当前 v${BRAND.version} · 已检测到 GitHub 发布文件更新，点击立即更新`;
+        `当前 v${BRAND.version} · 发现新版本 v${info.version}，点击「前往更新」跳转 Greasy Fork 更新页`;
       banner.classList.remove("is-hidden");
       const header = panel.querySelector(".bhp-panel-top");
       if (header && header.parentElement === panel) {
@@ -16385,7 +16387,7 @@
         this.notifiedVersion = info.version;
         setTimeout(() => {
           showNotification(
-            `发现新版本 v${info.version}，点击面板顶部可立即更新`,
+            `发现新版本 v${info.version}，点击面板顶部「前往更新」打开 Greasy Fork 完成更新`,
             "info"
           );
         }, 700);
@@ -16416,10 +16418,17 @@
         : "点击检查 GitHub 更新";
     },
 
-    openDownload(url) {
-      const target = /^https?:\/\//i.test(String(url || ""))
-        ? String(url)
-        : AUTO_UPDATE.DOWNLOAD_URL;
+    openDownload() {
+      const target =
+        AUTO_UPDATE.GREASY_URL || AUTO_UPDATE.HOMEPAGE_URL || AUTO_UPDATE.DOWNLOAD_URL;
+      try {
+        if (typeof GM_openInTab === "function") {
+          GM_openInTab(target, { active: true, insert: true, setParent: true });
+          return;
+        }
+      } catch (e) {
+        // 回退到 window.open
+      }
       try {
         const opened = window.open(target, "_blank", "noopener,noreferrer");
         if (!opened) window.location.href = target;
@@ -16649,13 +16658,13 @@
         this.titleEl.textContent = "发现新版本";
         this.descEl.textContent = `当前版本 v${BRAND.version} 需要更新至 v${
           info.version || "最新版本"
-        } 后继续使用，请完成更新并刷新页面。`;
+        } 后继续使用。\n点击「前往更新」打开 Greasy Fork 页面，点击页面上的绿色「更新脚本 / 安装此脚本」按钮完成更新后刷新本页。`;
         this.versionEl.textContent = `最新版本 v${
           info.version || "-"
         } · 当前版本 v${BRAND.version}`;
         this.primaryBtn.style.display = "";
         this.retryBtn.style.display = "none";
-        this.primaryBtn.textContent = "立即更新";
+        this.primaryBtn.textContent = "前往更新";
       } else {
         this.titleEl.textContent =
           reason === "offline" ? "网络连接不可用" : "网络连接异常";
@@ -25804,6 +25813,10 @@
   };
 
   const RELEASE_NOTES = {
+    "1.7.14": [
+      "修复：点击「立即更新」在 Chrome 152+ / 新版 Tampermonkey 下只打开 raw 源码页、无法安装的问题",
+      "改进：更新按钮改为「前往更新」，打开 Greasy Fork 脚本页点击绿色更新按钮即可完成更新"
+    ],
     "1.7.13": [
       "修复：设置页面进入「数据与帮助」后无法切回其他标签页的问题",
       "新增：脚本更新后首次打开招聘页面时自动打开 GitHub 更新日志标签页提示更新"
