@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联招聘海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.7.8
+// @version      1.7.9
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化、定时投递、投递完成后自动关机、跨城市任务队列与断点续投、风控分级与验证码暂停通知、HR 在线优先与匹配度排序、关键消息提醒与人工接管、日志导出与运行状态、配置备份与 Android 模块互通、诊断与帮助中心
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -364,7 +364,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.7.8",
+    version: "1.7.9",
     copyright: "© 2026 VAH",
   };
 
@@ -427,6 +427,42 @@
             },
           ],
         },
+        {
+          name: "AI-前程无忧51job海投助手",
+          desc: "前程无忧51job · 液态玻璃 AI 求职工作台",
+          links: [
+            {
+              label: "Greasy Fork",
+              url: "https://greasyfork.org/zh-CN/scripts?q=AI-%E5%89%8D%E7%A8%8B%E6%97%A0%E5%BF%A751job%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B",
+            },
+            {
+              label: "ScriptCat",
+              url: "https://scriptcat.org/zh-CN/script-show-page?keyword=AI-%E5%89%8D%E7%A8%8B%E6%97%A0%E5%BF%A751job%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B",
+            },
+            {
+              label: "GitHub",
+              url: "https://github.com/VAHua/51job-haitou",
+            },
+          ],
+        },
+        {
+          name: "AI-鱼泡招聘海投助手",
+          desc: "鱼泡招聘 · 液态玻璃 AI 求职工作台",
+          links: [
+            {
+              label: "Greasy Fork",
+              url: "https://greasyfork.org/zh-CN/scripts?q=AI-%E9%B1%BC%E6%B3%A1%E6%8B%9B%E8%81%98%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B",
+            },
+            {
+              label: "ScriptCat",
+              url: "https://scriptcat.org/zh-CN/script-show-page?keyword=AI-%E9%B1%BC%E6%B3%A1%E6%8B%9B%E8%81%98%E6%B5%B7%E6%8A%95%E5%8A%A9%E6%89%8B",
+            },
+            {
+              label: "GitHub",
+              url: "https://github.com/VAHua/yupao-haitou",
+            },
+          ],
+        },
       ],
     },
     {
@@ -486,21 +522,21 @@
         purchaseUrl: "https://www.qianxun1688.com/details/6E4439B3",
       },
       universalMonthly: {
-        name: "BOSS+智联通用月卡",
+        name: "全平台通用月卡",
         buttonText: "购买通用月卡",
-        tag: "双端通用",
-        priceText: "￥15.9",
+        tag: "五端通用",
+        priceText: "￥39.9",
         unit: "/ 30天",
-        note: "BOSS 与智联两个脚本通用，各激活一次",
+        note: "BOSS、智联、猎聘、前程无忧、鱼泡五个脚本通用，各激活一次",
         purchaseUrl: "https://www.qianxun1688.com/details/ECDE1902",
       },
       universalPermanent: {
-        name: "BOSS+智联通用永久卡",
+        name: "全平台通用永久卡",
         buttonText: "购买通用永久卡",
-        tag: "双端最划算",
-        priceText: "￥29.9",
+        tag: "五端最划算",
+        priceText: "￥59.9",
         unit: "/ 永久",
-        note: "BOSS 与智联两个脚本通用，长期有效",
+        note: "BOSS、智联、猎聘、前程无忧、鱼泡五个脚本通用，长期有效",
         purchaseUrl: "https://www.qianxun1688.com/details/81549B42",
       },
     },
@@ -12584,6 +12620,7 @@
     "officialEducation", "dailyApplyLimit", "randomDelayEnabled", "randomDelayMin",
     "randomDelayMax", "activeHours", "dailyStartTime", "deliveryWeekdays",
     "autoShutdownEnabled", "autoShutdownDelaySec", "shutdownHelperToken",
+    "autoFollowUpEnabled", "followUpDays", "followUpMessage", "followUpMaxPerDay",
     "clickDelay", "jobFilterPreferences",
     "greetingsList", "theme", "useAiReply", "aiReplyCount", "lastAiDate",
     "processedHRs", "sentGreetingsHRs", "sentResumeHRs", "sentImageResumeHRs",
@@ -13414,6 +13451,20 @@
         }
         if (snapshot.shutdownHelperToken !== undefined) {
           settings.shutdownHelperToken = String(snapshot.shutdownHelperToken || "");
+        }
+        if (snapshot.autoFollowUpEnabled !== undefined) {
+          settings.autoFollowUpEnabled = String(snapshot.autoFollowUpEnabled) !== "false";
+        }
+        if (snapshot.followUpDays !== undefined) {
+          const days = parseInt(snapshot.followUpDays, 10);
+          settings.followUpDays = Number.isFinite(days) && days >= 1 && days <= 30 ? days : 3;
+        }
+        if (snapshot.followUpMessage !== undefined) {
+          settings.followUpMessage = String(snapshot.followUpMessage || "");
+        }
+        if (snapshot.followUpMaxPerDay !== undefined) {
+          const max = parseInt(snapshot.followUpMaxPerDay, 10);
+          settings.followUpMaxPerDay = Number.isFinite(max) && max >= 0 && max <= 200 ? max : 20;
         }
       } catch (e) {
         // ignore
@@ -15613,6 +15664,16 @@
       return Number.isFinite(value) && value >= 0 && value <= 3600 ? value : 60;
     })(),
     shutdownHelperToken: localStorage.getItem("shutdownHelperToken") || "",
+    autoFollowUpEnabled: localStorage.getItem("autoFollowUpEnabled") !== "false",
+    followUpDays: (() => {
+      const value = parseInt(localStorage.getItem("followUpDays") || "3", 10);
+      return Number.isFinite(value) && value >= 1 && value <= 30 ? value : 3;
+    })(),
+    followUpMessage: localStorage.getItem("followUpMessage") || "",
+    followUpMaxPerDay: (() => {
+      const value = parseInt(localStorage.getItem("followUpMaxPerDay") || "20", 10);
+      return Number.isFinite(value) && value >= 0 && value <= 200 ? value : 20;
+    })(),
     desktopNotify: localStorage.getItem("desktopNotify") !== "false",
     autoTakeoverOnKeyMessage:
       localStorage.getItem("autoTakeoverOnKeyMessage") !== "false",
@@ -15762,6 +15823,21 @@
     localStorage.setItem(
       "shutdownHelperToken",
       String(settings.shutdownHelperToken || "").trim()
+    );
+    localStorage.setItem(
+      "autoFollowUpEnabled",
+      String(settings.autoFollowUpEnabled !== false)
+    );
+    const followUpDaysSave = parseInt(settings.followUpDays, 10);
+    localStorage.setItem(
+      "followUpDays",
+      String(Number.isFinite(followUpDaysSave) && followUpDaysSave >= 1 && followUpDaysSave <= 30 ? followUpDaysSave : 3)
+    );
+    localStorage.setItem("followUpMessage", String(settings.followUpMessage || "").trim());
+    const followUpMaxSave = parseInt(settings.followUpMaxPerDay, 10);
+    localStorage.setItem(
+      "followUpMaxPerDay",
+      String(Number.isFinite(followUpMaxSave) && followUpMaxSave >= 0 && followUpMaxSave <= 200 ? followUpMaxSave : 20)
     );
 
     if (state.settings) {
@@ -17843,6 +17919,75 @@
     shutdownTokenRow.append(shutdownTokenInput, shutdownTestBtn);
     shutdownTokenSetting.append(shutdownTokenRow);
 
+    const followUpEnabledSetting = createToggleSetting({
+      id: "follow-up-enabled",
+      title: "多日未读自动跟进",
+      description:
+        "投递后超过设定天数仍无回复（未读 / 已读不回）时，在聊天页或「我的沟通」中打开该会话后自动发送一次跟进消息；可在下方设置间隔天数与话术",
+      value: settings.autoFollowUpEnabled !== false,
+      requiresActivation: false,
+      onChange: (checked) => {
+        settings.autoFollowUpEnabled = checked;
+      },
+    });
+
+    const followUpDaysResult = createSettingItem(
+      "跟进间隔（天）",
+      "投递满多少天仍无回复时自动跟进一次，默认 3 天（1-30 天）",
+      () => document.getElementById("follow-up-days")
+    );
+    const followUpDaysSetting = followUpDaysResult.settingItem;
+    const followUpDaysInput = document.createElement("input");
+    followUpDaysInput.id = "follow-up-days";
+    followUpDaysInput.type = "number";
+    followUpDaysInput.min = "1";
+    followUpDaysInput.max = "30";
+    followUpDaysInput.step = "1";
+    followUpDaysInput.className = "bhp-input";
+    followUpDaysInput.value = String(settings.followUpDays ?? 3);
+    followUpDaysInput.addEventListener("input", () => {
+      const value = parseInt(followUpDaysInput.value, 10);
+      settings.followUpDays = Number.isFinite(value) && value >= 1 ? Math.min(30, value) : 3;
+    });
+    followUpDaysSetting.append(followUpDaysInput);
+
+    const followUpMaxResult = createSettingItem(
+      "每日跟进上限",
+      "每天最多自动跟进多少个会话，0 表示不限，默认 20",
+      () => document.getElementById("follow-up-max-per-day")
+    );
+    const followUpMaxSetting = followUpMaxResult.settingItem;
+    const followUpMaxInput = document.createElement("input");
+    followUpMaxInput.id = "follow-up-max-per-day";
+    followUpMaxInput.type = "number";
+    followUpMaxInput.min = "0";
+    followUpMaxInput.max = "200";
+    followUpMaxInput.step = "1";
+    followUpMaxInput.className = "bhp-input";
+    followUpMaxInput.value = String(settings.followUpMaxPerDay ?? 20);
+    followUpMaxInput.addEventListener("input", () => {
+      const value = parseInt(followUpMaxInput.value, 10);
+      settings.followUpMaxPerDay = Number.isFinite(value) && value >= 0 ? Math.min(200, value) : 20;
+    });
+    followUpMaxSetting.append(followUpMaxInput);
+
+    const followUpMessageResult = createSettingItem(
+      "跟进话术",
+      "多日未回复时自动发送的跟进内容，留空使用默认话术",
+      () => document.getElementById("follow-up-message")
+    );
+    const followUpMessageSetting = followUpMessageResult.settingItem;
+    const followUpMessageInput = document.createElement("textarea");
+    followUpMessageInput.id = "follow-up-message";
+    followUpMessageInput.className = "bhp-input";
+    followUpMessageInput.rows = 3;
+    followUpMessageInput.placeholder = FollowUpManager.defaultMessage;
+    followUpMessageInput.value = settings.followUpMessage || "";
+    followUpMessageInput.addEventListener("input", () => {
+      settings.followUpMessage = followUpMessageInput.value.trim();
+    });
+    followUpMessageSetting.append(followUpMessageInput);
+
     advancedSettingsPanel.append(
       autoReplySetting,
       desktopNotifySetting,
@@ -17861,7 +18006,11 @@
       deliveryWeekdaysSetting,
       autoShutdownSetting,
       autoShutdownDelaySetting,
-      shutdownTokenSetting
+      shutdownTokenSetting,
+      followUpEnabledSetting,
+      followUpDaysSetting,
+      followUpMaxSetting,
+      followUpMessageSetting
     );
 
     aiTab.addEventListener("click", () => {
@@ -21825,6 +21974,90 @@
     },
   };
 
+  // ==================== 多日未读 / 未回复自动跟进 ====================
+  const FollowUpManager = {
+    defaultMessage: "您好，之前给您发的消息不知道您是否看到～我对这个岗位依然很感兴趣，期待您的回复，谢谢！",
+    getConfig() {
+      const daysRaw = parseInt(settings.followUpDays, 10);
+      const maxRaw = parseInt(settings.followUpMaxPerDay, 10);
+      return {
+        enabled: settings.autoFollowUpEnabled !== false,
+        days: Number.isFinite(daysRaw) && daysRaw >= 1 ? Math.min(30, daysRaw) : 3,
+        message: String(settings.followUpMessage || "").trim() || this.defaultMessage,
+        maxPerDay: Number.isFinite(maxRaw) && maxRaw >= 0 ? Math.min(200, maxRaw) : 20,
+      };
+    },
+    getAppliedTime(record) {
+      const t = Date.parse((record && (record.appliedAt || record.createdAt)) || "");
+      return Number.isFinite(t) ? t : 0;
+    },
+    getDueRecords(now = Date.now()) {
+      const cfg = this.getConfig();
+      if (!cfg.enabled) return [];
+      const cutoff = now - cfg.days * 86400000;
+      return ApplicationStore.loadRecords()
+        .filter((r) => {
+          if (!r || r.status !== "applied") return false;
+          if (Number(r.replyCount || 0) > 0 || r.replyAt || r.inviteInterview) return false;
+          if (Number(r.followUpCount || 0) >= 1 || r.followUpAt) return false;
+          const applied = this.getAppliedTime(r);
+          return applied > 0 && applied <= cutoff;
+        })
+        .sort((a, b) => this.getAppliedTime(a) - this.getAppliedTime(b));
+    },
+    getTodayCount(now = Date.now()) {
+      const start = new Date(now);
+      start.setHours(0, 0, 0, 0);
+      const from = start.getTime();
+      return ApplicationStore.loadRecords().filter((r) => {
+        if (!r || !r.followUpAt) return false;
+        const t = Date.parse(r.followUpAt);
+        return Number.isFinite(t) && t >= from;
+      }).length;
+    },
+    findDueRecordForChat(meta = {}) {
+      const due = this.getDueRecords();
+      if (!due.length) return null;
+      const companyKey = ApplicationStore.normalizeCompany(meta.company || "");
+      const titleKey = ApplicationStore.normalizeTitle(meta.jobTitle || "");
+      const hrName = String(meta.hrName || "").trim();
+      if (companyKey) {
+        const byCompany = due.find((r) => r.companyKey === companyKey);
+        if (byCompany) return byCompany;
+      }
+      if (titleKey) {
+        const byTitle = due.find((r) => ApplicationStore.normalizeTitle(r.title) === titleKey);
+        if (byTitle) return byTitle;
+      }
+      if (hrName) {
+        const byHr = due.find((r) => r.hrName && r.hrName === hrName);
+        if (byHr) return byHr;
+      }
+      if (due.length === 1 && !companyKey && !titleKey) return due[0];
+      return null;
+    },
+    markFollowUp(record, message) {
+      if (!record || !record.id) return false;
+      const records = ApplicationStore.loadRecords();
+      const target = records.find((r) => r.id === record.id);
+      if (!target) return false;
+      const now = new Date().toISOString();
+      target.followUpAt = now;
+      target.followUpCount = Number(target.followUpCount || 0) + 1;
+      target.followUpMessage = String(message || "");
+      target.updatedAt = now;
+      ApplicationStore.saveRecords(records);
+      return true;
+    },
+    formatDueSummary() {
+      const cfg = this.getConfig();
+      const due = this.getDueRecords();
+      if (!cfg.enabled) return "";
+      if (!due.length) return `自动跟进：已开启（投递满 ${cfg.days} 天无回复时跟进，当前无待跟进）`;
+      return `自动跟进：已开启（投递满 ${cfg.days} 天无回复时跟进，当前待跟进 ${due.length} 个，打开对应聊天会话后自动发送）`;
+    },
+  };
+
   const BOSSModalGuard = {
     started: false,
     isHandling: false,
@@ -23571,6 +23804,10 @@
         }).catch((error) => {
           this.log(`处理消息出错: ${error.message}`);
         });
+      } else if (FollowUpManager.getConfig().enabled && state.isRunning) {
+        this.tryAutoFollowUp(hrKey).catch((error) => {
+          this.log(`处理消息出错: ${error.message}`);
+        });
       }
     },
 
@@ -23760,7 +23997,10 @@
         };
 
         let lastInfo = getLatestFriendInfo();
-        if (!lastInfo) return;
+        if (!lastInfo) {
+          await this.tryAutoFollowUp(hrKey);
+          return;
+        }
 
         const chatInfo = this.getCurrentChatInfo();
         const meta = {
@@ -23982,6 +24222,56 @@
             }
           }
         }
+      }
+    },
+
+    async tryAutoFollowUp(hrKey, forcedRecord = null) {
+      try {
+        if (!state.isRunning) return false;
+        const cfg = FollowUpManager.getConfig();
+        if (!cfg.enabled) return false;
+        const last = this.getLastConversationMessage ? this.getLastConversationMessage() : null;
+        if (!last || last.role !== "self") return false;
+        const chatInfo = this.getCurrentChatInfo ? this.getCurrentChatInfo() : { hrName: "", company: "" };
+        const meta = {
+          hrKey,
+          hrName: chatInfo.hrName || "",
+          company: chatInfo.company || "",
+          jobTitle: (this.getPositionName && this.getPositionName()) || "",
+        };
+        const record = forcedRecord || FollowUpManager.findDueRecordForChat(meta);
+        if (!record) return false;
+        const signature = `${hrKey}|${record.id}`;
+        if (!this._followUpAttempts) this._followUpAttempts = new Set();
+        if (this._followUpAttempts.has(signature)) return false;
+        const todayCount = FollowUpManager.getTodayCount();
+        if (cfg.maxPerDay > 0 && todayCount >= cfg.maxPerDay) {
+          if (!this._followUpLimitLogged) {
+            this._followUpLimitLogged = true;
+            this.log(`今日自动跟进已达上限（${cfg.maxPerDay}），剩余待跟进 ${FollowUpManager.getDueRecords().length} 个`);
+          }
+          return false;
+        }
+        this._followUpAttempts.add(signature);
+        const label = `${record.company || meta.company || "未知公司"} · ${record.title || meta.jobTitle || "岗位"}`;
+        this.log(`检测到投递已满 ${cfg.days} 天仍未回复：「${label}」，正在发送跟进消息...`);
+        const sent = await HRInteractionManager.sendCustomReply(cfg.message);
+        if (sent) {
+          FollowUpManager.markFollowUp(record, cfg.message);
+          this.log(`自动跟进已发送「${label}」，今日已跟进 ${todayCount + 1} 个`);
+          try {
+            if (typeof renderAnalyticsPanel === "function") renderAnalyticsPanel();
+          } catch (e) {
+            // ignore
+          }
+        } else {
+          this._followUpAttempts.delete(signature);
+          this.log(`自动跟进发送失败：「${label}」，稍后可重试`);
+        }
+        return sent;
+      } catch (error) {
+        this.log(`自动跟进出错：${(error && error.message) || error}`);
+        return false;
       }
     },
 
@@ -25118,6 +25408,12 @@
         : "不限";
 
     Core.log(`开始自动海投，时间：${startTime.toLocaleTimeString()}`);
+    try {
+      const followUpSummary = FollowUpManager.formatDueSummary();
+      if (followUpSummary) Core.log(followUpSummary);
+    } catch (e) {
+      // ignore
+    }
     if (resumeInfo.resumed) {
       const taskLabel = resumeInfo.task
         ? `「${resumeInfo.task.name}」`
@@ -25836,8 +26132,86 @@
     return new Date().toISOString().split("T")[0];
   }
 
+  // 面板与设置弹窗滚轮隔离：避免滚动脚本设置时带动宿主页面滚动
+  function installScrollIsolation() {
+    try {
+      if (document.getElementById("bhp-scroll-isolation-style")) return;
+      const style = document.createElement("style");
+      style.id = "bhp-scroll-isolation-style";
+      style.textContent = `
+        #boss-pro-panel, #boss-settings-dialog, #boss-activation-dialog, .bhp-modal, #letter-overlay, #guide-tooltip {
+          overscroll-behavior: contain !important;
+        }
+        #boss-pro-panel *, #boss-settings-dialog *, #boss-activation-dialog *, .bhp-modal * {
+          overscroll-behavior: contain !important;
+        }
+        html.bhp-scroll-locked, body.bhp-scroll-locked { overflow: hidden !important; }
+      `;
+      (document.head || document.documentElement).appendChild(style);
+
+      const ownSelector = "#boss-pro-panel, #boss-settings-dialog, #boss-activation-dialog, .bhp-modal, #letter-overlay, #guide-tooltip, #guide-overlay, #boss-mini-icon";
+      const dialogSelector = "#boss-settings-dialog, #boss-activation-dialog, .bhp-modal, #letter-overlay, #guide-overlay";
+      const lockBody = () => {
+        let locked = false;
+        document.querySelectorAll(dialogSelector).forEach((el) => {
+          try {
+            const st = window.getComputedStyle(el);
+            if (st.display !== "none" && st.visibility !== "hidden") locked = true;
+          } catch (e) {
+            // ignore
+          }
+        });
+        if (document.documentElement) document.documentElement.classList.toggle("bhp-scroll-locked", locked);
+        if (document.body) document.body.classList.toggle("bhp-scroll-locked", locked);
+      };
+      const findScroller = (target) => {
+        let node = target;
+        while (node && node !== document.body && node !== document.documentElement) {
+          if (node.nodeType === 1) {
+            try {
+              const st = window.getComputedStyle(node);
+              if (/(auto|scroll|overlay)/.test(st.overflowY || "") && node.scrollHeight > node.clientHeight + 1) return node;
+            } catch (e) {
+              // ignore
+            }
+          }
+          node = node.parentElement;
+        }
+        return null;
+      };
+      const onWheel = (event) => {
+        const target = event.target;
+        if (!(target instanceof Element) || !target.closest(ownSelector)) return;
+        event.stopPropagation();
+        const scroller = findScroller(target);
+        if (!scroller) {
+          event.preventDefault();
+          return;
+        }
+        const dy = Number(event.deltaY) || 0;
+        const atTop = scroller.scrollTop <= 0 && dy < 0;
+        const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1 && dy > 0;
+        if (atTop || atBottom) event.preventDefault();
+      };
+      window.addEventListener("wheel", onWheel, { capture: true, passive: false });
+      const onTouchMove = (event) => {
+        const target = event.target;
+        if (!(target instanceof Element) || !target.closest(ownSelector)) return;
+        if (!findScroller(target)) event.preventDefault();
+      };
+      window.addEventListener("touchmove", onTouchMove, { capture: true, passive: false });
+      const observer = new MutationObserver(lockBody);
+      if (document.body) observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
+      document.addEventListener("click", () => setTimeout(lockBody, 0), true);
+      lockBody();
+    } catch (e) {
+      // 忽略滚轮隔离初始化异常
+    }
+  }
+
   async function init() {
     try {
+      installScrollIsolation();
       let autoResumeAfterRefresh = false;
       try {
         autoResumeAfterRefresh =
