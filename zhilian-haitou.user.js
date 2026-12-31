@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联招聘海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.7.19
+// @version      1.7.20
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化、定时投递、投递完成后自动关机、跨城市任务队列与断点续投、风控分级与验证码暂停通知、HR 在线优先与匹配度排序、关键消息提醒与人工接管、日志导出与运行状态、配置备份与 Android 模块互通、诊断与帮助中心
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -365,7 +365,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.7.19",
+    version: "1.7.20",
     copyright: "© 2026 VAH",
   };
 
@@ -11223,6 +11223,672 @@
     }
   }
 
+  // ==================== 账号唯一标识（VIP 激活绑定账号） ====================
+  const AccountIdentity = {
+    STORAGE_KEY: "vahAccountIdentityV1",
+    TTL: 30 * 60 * 1000,
+    _cached: null,
+    _installed: false,
+
+    hash(input) {
+      const text = String(input || "");
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      let h3 = 0x85ebca6b;
+      let h4 = 0xc2b2ae35;
+      for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        h1 = Math.imul(h1 ^ code, 0x01000193);
+        h2 = Math.imul(h2 ^ code, 0x27d4eb2f);
+        h3 = Math.imul(h3 ^ code, 0x165667b1);
+        h4 = Math.imul(h4 ^ code, 0x9e3779b1);
+      }
+      const hex = (n) => (n >>> 0).toString(16).padStart(8, "0");
+      return hex(h1) + hex(h2) + hex(h3) + hex(h4);
+    },
+
+    normalizeValue(type, value) {
+      let v = String(value == null ? "" : value).trim();
+      if (!v) return "";
+      try {
+        if (/%[0-9A-Fa-f]{2}/.test(v)) v = decodeURIComponent(v);
+      } catch (e) {
+        // ignore
+      }
+      v = v.replace(/^["']|["']$/g, "").trim();
+      if (type === "phone") {
+        const digits = v.replace(/[^\d]/g, "");
+        if (/^861[3-9]\d{9}$/.test(digits)) return digits.slice(2);
+        if (/^1[3-9]\d{9}$/.test(digits)) return digits;
+        return "";
+      }
+      if (/[*＊•]/.test(v)) return "";
+      if (v.length < 5 || v.length > 160) return "";
+      if (!/^[A-Za-z0-9_.@+\-=%/]+$/.test(v)) return "";
+      return v;
+    },
+
+    maskValue(type, value) {
+      const v = String(value || "");
+      if (type === "phone" && v.length === 11) {
+        return `${v.slice(0, 3)}****${v.slice(7)}`;
+      }
+      if (v.length <= 6) return v.slice(0, 2) + "***";
+      return `${v.slice(0, 3)}***${v.slice(-3)}`;
+    },
+
+    buildBinding(type, value, source, score) {
+      const normalized = this.normalizeValue(type, value);
+      if (!normalized) return null;
+      const hash = this.hash(`${ACTIVATION_PRODUCT}|${type}|${normalized}`);
+      return {
+        type,
+        value: normalized,
+        hash,
+        mask: this.maskValue(type, normalized),
+        source: source || "",
+        score: score || 0,
+        boundDeviceId: `vahd_${hash}`,
+      };
+    },
+
+    consider(best, type, value, source, score) {
+      const candidate = this.buildBinding(type, value, source, score);
+      if (!candidate) return best;
+      if (!best || candidate.score > best.score) return candidate;
+      return best;
+    },
+
+    considerBest(current, candidate) {
+      if (!candidate) return current;
+      if (!current || candidate.score > current.score) return candidate;
+      return current;
+    },
+
+    fieldKind(key) {
+      const name = String(key || "");
+      if (
+        /^(?:phone|mobile|phoneNumber|mobilePhone|tel|telephone|cellphone|loginPhone|phoneNum|userPhone|phone_number|mobile_number)$/i.test(
+          name
+        )
+      ) {
+        return "phone";
+      }
+      if (
+        /^(?:userId|user_id|uid|accountId|account_id|memberId|member_id|candidateId|candidate_id|geekId|geek_id|encryptUserId|encrypt_user_id|encryptUid|encrypt_uid|encryptGeekId|encrypt_geek_id|passportId|passport_id|loginId|login_id|userCode|user_code|username|userName|email|emailAddress)$/i.test(
+          name
+        )
+      ) {
+        return "id";
+      }
+      return "";
+    },
+
+    extractFromObject(rootValue, options = {}) {
+      let best = null;
+      const trustedPhone = !!options.trustedPhone;
+      const baseScore = options.baseScore || 60;
+      const source = options.source || "object";
+      const maxDepth = options.maxDepth || 5;
+      let visited = 0;
+      const maxVisit = options.maxVisit || 600;
+      const seen = new Set();
+      const walk = (node, depth) => {
+        if (!node || depth > maxDepth || visited > maxVisit) return;
+        if (typeof node !== "object") return;
+        if (seen.has(node)) return;
+        seen.add(node);
+        visited++;
+        let keys = [];
+        try {
+          keys = Object.keys(node);
+        } catch (e) {
+          return;
+        }
+        let hasUserContext = false;
+        for (const key of keys) {
+          if (
+            /^(?:userId|user_id|uid|geekId|geek_id|encryptUserId|encrypt_uid|encryptGeekId|username|userName|realName|email|accountId|account_id|memberId|candidateId)$/.test(
+              key
+            )
+          ) {
+            hasUserContext = true;
+            break;
+          }
+        }
+        for (const key of keys) {
+          const value = node[key];
+          const kind =
+            this.fieldKind(key) ||
+            (options.trustedId && /^id$/i.test(key) ? "id" : "");
+          if (kind && (typeof value === "string" || typeof value === "number")) {
+            if (kind === "phone" && !trustedPhone && !hasUserContext) continue;
+            const score =
+              kind === "phone"
+                ? trustedPhone
+                  ? 100
+                  : 85
+                : hasUserContext
+                ? 92
+                : baseScore;
+            best = this.consider(
+              best,
+              kind,
+              value,
+              `${source}.${key}`,
+              score
+            );
+          }
+          if (value && typeof value === "object") walk(value, depth + 1);
+        }
+      };
+      walk(rootValue, 0);
+      return best;
+    },
+
+    readStorage() {
+      let best = null;
+      const stores = [];
+      try {
+        stores.push(["localStorage", window.localStorage]);
+      } catch (e) {
+        // ignore
+      }
+      try {
+        stores.push(["sessionStorage", window.sessionStorage]);
+      } catch (e) {
+        // ignore
+      }
+      for (const [storeName, store] of stores) {
+        let keys = [];
+        try {
+          keys = Object.keys(store);
+        } catch (e) {
+          continue;
+        }
+        for (const key of keys) {
+          if (
+            /^(?:vah|activation|cardKey|jobFilterPreferences|applyRecords|appliedCompanies)/i.test(
+              key
+            )
+          ) {
+            continue;
+          }
+          let raw = "";
+          try {
+            raw = store.getItem(key);
+          } catch (e) {
+            continue;
+          }
+          if (!raw || raw.length > 200000) continue;
+          const userKey =
+            /user|account|geek|candidate|member|profile|passport|login|personal|identity|myself|resume|info/i.test(
+              key
+            ) && !/job|company|hr_|recruiter|search|history/i.test(key);
+          const text = String(raw).trim();
+          if (text.startsWith("{") || text.startsWith("[")) {
+            try {
+              const obj = JSON.parse(text);
+              best = this.considerBest(
+                best,
+                this.extractFromObject(obj, {
+                  trustedPhone: userKey,
+                  trustedId: userKey,
+                  baseScore: userKey ? 90 : 55,
+                  source: `${storeName}.${key}`,
+                })
+              );
+            } catch (e) {
+              // ignore non-JSON
+            }
+          } else if (userKey) {
+            const kind =
+              this.fieldKind(key) || (/phone|mobile|tel/i.test(key) ? "phone" : "");
+            if (kind) {
+              best = this.considerBest(
+                best,
+                this.buildBinding(
+                  kind,
+                  text,
+                  `${storeName}.${key}`,
+                  kind === "phone" ? 100 : 90
+                )
+              );
+            }
+          }
+        }
+      }
+      return best;
+    },
+
+    readCookies() {
+      let best = null;
+      let cookieText = "";
+      try {
+        cookieText = String(document.cookie || "");
+      } catch (e) {
+        return null;
+      }
+      if (!cookieText) return null;
+      for (const chunk of cookieText.split(";")) {
+        const idx = chunk.indexOf("=");
+        if (idx < 0) continue;
+        const key = chunk.slice(0, idx).trim();
+        const value = chunk.slice(idx + 1).trim();
+        if (!value) continue;
+        const kind = this.fieldKind(key);
+        if (kind) {
+          best = this.considerBest(
+            best,
+            this.buildBinding(
+              kind,
+              value,
+              `cookie.${key}`,
+              kind === "phone" ? 100 : 90
+            )
+          );
+          continue;
+        }
+        if (
+          /^(?:uid|userid|user_id|uuid|client_id|clientId|visitor_id|visitorId|device_id|deviceId|x-zp-client-id|zlclientid|zl_client_id)$/i.test(
+            key
+          )
+        ) {
+          best = this.considerBest(
+            best,
+            this.buildBinding("id", value, `cookie.${key}`, 35)
+          );
+        }
+      }
+      return best;
+    },
+
+    readDom() {
+      let best = null;
+      try {
+        const attrMap = {
+          "data-userid": "id",
+          "data-user-id": "id",
+          "data-uid": "id",
+          "data-geek-id": "id",
+          "data-geekid": "id",
+          "data-encrypt-user-id": "id",
+          "data-encrypt-uid": "id",
+          "data-account-id": "id",
+          "data-accountid": "id",
+          "data-candidate-id": "id",
+          "data-member-id": "id",
+          "data-username": "id",
+          "data-email": "id",
+          "data-phone": "phone",
+          "data-mobile": "phone",
+          "data-tel": "phone",
+          "data-phone-number": "phone",
+        };
+        for (const [attr, kind] of Object.entries(attrMap)) {
+          const nodes = document.querySelectorAll(`[${attr}]`);
+          for (let i = 0; i < nodes.length && i < 20; i++) {
+            const value = nodes[i].getAttribute(attr);
+            best = this.considerBest(
+              best,
+              this.buildBinding(
+                kind,
+                value,
+                `dom.${attr}`,
+                kind === "phone" ? 96 : 88
+              )
+            );
+          }
+        }
+        const metas = document.querySelectorAll(
+          "meta[name], meta[property], meta[itemprop]"
+        );
+        for (const meta of metas) {
+          const key =
+            meta.getAttribute("name") ||
+            meta.getAttribute("property") ||
+            meta.getAttribute("itemprop") ||
+            "";
+          const kind = this.fieldKind(key);
+          if (kind) {
+            best = this.considerBest(
+              best,
+              this.buildBinding(
+                kind,
+                meta.getAttribute("content"),
+                `meta.${key}`,
+                kind === "phone" ? 90 : 85
+              )
+            );
+          }
+        }
+      } catch (e) {
+        // ignore
+      }
+      return best;
+    },
+
+    readInlineJson() {
+      let best = null;
+      const globalNames = [
+        "userInfo",
+        "currentUser",
+        "loginUser",
+        "accountInfo",
+        "geekInfo",
+        "candidateInfo",
+        "__USER_INFO__",
+        "__userInfo",
+        "__INITIAL_STATE__",
+        "__NEXT_DATA__",
+        "__NUXT__",
+      ];
+      for (const name of globalNames) {
+        try {
+          const val = window[name];
+          if (!val || typeof val !== "object") continue;
+          const trusted = !["__INITIAL_STATE__", "__NEXT_DATA__", "__NUXT__"].includes(
+            name
+          );
+          best = this.considerBest(
+            best,
+            this.extractFromObject(val, {
+              trustedPhone: trusted,
+              baseScore: trusted ? 94 : 62,
+              source: `window.${name}`,
+              maxDepth: 6,
+              maxVisit: 1200,
+            })
+          );
+        } catch (e) {
+          // ignore
+        }
+      }
+      const scriptIds = ["__NEXT_DATA__", "__NUXT_DATA__", "__INITIAL_STATE__"];
+      for (const id of scriptIds) {
+        try {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          const text = (el.textContent || "").trim();
+          if (!text || text.length > 3000000) continue;
+          const obj = JSON.parse(text);
+          best = this.considerBest(
+            best,
+            this.extractFromObject(obj, {
+              trustedPhone: false,
+              baseScore: 62,
+              source: `script#${id}`,
+              maxDepth: 6,
+              maxVisit: 1200,
+            })
+          );
+        } catch (e) {
+          // ignore
+        }
+      }
+      return best;
+    },
+
+    scanAll() {
+      let best = null;
+      for (const fn of [
+        this.readStorage,
+        this.readCookies,
+        this.readDom,
+        this.readInlineJson,
+      ]) {
+        try {
+          best = this.considerBest(best, fn.call(this));
+        } catch (e) {
+          // ignore
+        }
+      }
+      return best;
+    },
+
+    remember(binding, force = false) {
+      if (!binding) return;
+      if (!this._cached || force || binding.score >= this._cached.score) {
+        this._cached = { ...binding, at: Date.now() };
+      }
+      try {
+        sessionStorage.setItem(
+          this.STORAGE_KEY,
+          JSON.stringify({
+            type: this._cached.type,
+            value: this._cached.value,
+            hash: this._cached.hash,
+            mask: this._cached.mask,
+            source: this._cached.source,
+            at: Date.now(),
+          })
+        );
+      } catch (e) {
+        // ignore
+      }
+    },
+
+    readCache() {
+      try {
+        if (this._cached && Date.now() - this._cached.at < this.TTL) {
+          return this._cached;
+        }
+        const raw = sessionStorage.getItem(this.STORAGE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || !data.hash) return null;
+        if (!data.at || Date.now() - data.at > this.TTL) return null;
+        const binding = {
+          type: data.type || "id",
+          value: data.value || "",
+          hash: data.hash,
+          mask:
+            data.mask ||
+            this.maskValue(data.type || "id", data.value || ""),
+          source: data.source || "cache",
+          score: 25,
+          boundDeviceId: `vahd_${data.hash}`,
+          at: data.at,
+        };
+        this._cached = binding;
+        return binding;
+      } catch (e) {
+        return null;
+      }
+    },
+
+    get() {
+      const live = this.scanAll();
+      if (live) {
+        this.remember(live, true);
+        return { ...live, at: Date.now() };
+      }
+      if (!this._probed) {
+        this._probed = true;
+        try {
+          this.probePlatformUserInfo();
+        } catch (e) {
+          // ignore
+        }
+      }
+      return this.readCache();
+    },
+
+    getHash() {
+      const b = this.get();
+      return b ? b.hash : "";
+    },
+
+    getBoundDeviceId() {
+      const b = this.get();
+      return b ? b.boundDeviceId : "";
+    },
+
+    getDisplayText() {
+      const b = this.get();
+      if (!b) return "";
+      const label = b.type === "phone" ? "手机号" : "账号 ID";
+      return `${label} ${b.mask}`;
+    },
+
+    isIdentityUrl(url) {
+      const text = String(url || "");
+      if (!text) return false;
+      if (
+        /\/(?:joblist|job\/detail|search|recommend\/job|chat|message|conversation|greet|apply|resume\/detail)/i.test(
+          text
+        )
+      ) {
+        return false;
+      }
+      return /(?:user(?:info|_info|[-_]?info|\/info|\/detail|\/center|\/profile|\/basic|\/get)|getuserinfo|account(?:info|_info|\/info|\/detail|\/profile|\/get)|passport\/|candidate(?:info|\/info|\/detail|\/profile)|member(?:info|\/info|\/detail)|profile(?:info|\/info|\/detail)|whoami|currentuser|current_user|loginstatus|login\/status|getloginuser|personal(?:info|\/info|\/center))/i.test(
+        text
+      );
+    },
+
+    consumeNetworkPayload(url, payload) {
+      try {
+        const obj = payload && typeof payload === "object" ? payload : null;
+        if (!obj) return;
+        const binding = this.extractFromObject(obj, {
+          trustedPhone: true,
+          trustedId: true,
+          baseScore: 96,
+          source: `network:${String(url || "").split("?")[0].slice(-60)}`,
+          maxDepth: 6,
+          maxVisit: 900,
+        });
+        if (binding) this.remember(binding, true);
+      } catch (e) {
+        // ignore
+      }
+    },
+
+    probePlatformUserInfo() {
+      const urls =
+        {
+          boss: [
+            "/wapi/zpgeek/user/info.json",
+            "/wapi/zpgeek/geek/info.json",
+            "/wapi/zpgeek/user/getUserInfo.json",
+            "/wapi/zpgeek/geek/getUserInfo.json",
+          ],
+          zhilian: [
+            "/api/user/info",
+            "/c/i/user/detail",
+            "https://fe-api.zhaopin.com/c/i/user/detail",
+            "/api/user/getUserInfo",
+          ],
+          liepin: [
+            "/api/com.liepin.crawler.user.get-user-info",
+            "https://api-c.liepin.com/api/com.liepin.crawler.user.get-user-info",
+            "/api/user/info",
+          ],
+          "51job": [
+            "/api/user/info",
+            "/api/account/info",
+            "/openapi/user/info",
+            "/api/user/getUserInfo",
+          ],
+          yupao: [
+            "/api/user/info",
+            "/api/user/getUserInfo",
+            "/api/account/info",
+            "/api/user/profile",
+          ],
+        }[ACTIVATION_PRODUCT] || ["/api/user/info"];
+      if (typeof fetch !== "function") return;
+      urls.forEach((url) => {
+        try {
+          fetch(url, {
+            credentials: "include",
+            headers: { Accept: "application/json" },
+          })
+            .then((res) => (res && res.ok ? res.json() : null))
+            .then((data) => {
+              if (data) this.consumeNetworkPayload(url, data);
+            })
+            .catch(() => {});
+        } catch (e) {
+          // ignore
+        }
+      });
+    },
+
+    install() {
+      if (this._installed) return;
+      this._installed = true;
+      try {
+        const originalOpen = XMLHttpRequest.prototype.open;
+        const originalSend = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.open = function (method, url, ...args) {
+          this._vahAccountUrl = String(url || "");
+          return originalOpen.apply(this, [method, url, ...args]);
+        };
+        XMLHttpRequest.prototype.send = function (...args) {
+          const url = this._vahAccountUrl || "";
+          if (AccountIdentity.isIdentityUrl(url)) {
+            this.addEventListener(
+              "loadend",
+              function () {
+                try {
+                  const payload =
+                    this.response && typeof this.response === "object"
+                      ? this.response
+                      : JSON.parse(this.responseText || "{}");
+                  AccountIdentity.consumeNetworkPayload(url, payload);
+                } catch (e) {
+                  // ignore
+                }
+              },
+              { once: true }
+            );
+          }
+          return originalSend.apply(this, args);
+        };
+        const originalFetch = window.fetch;
+        if (typeof originalFetch === "function") {
+          window.fetch = function (...args) {
+            const input = args[0];
+            const url =
+              typeof input === "string"
+                ? input
+                : input?.url || input?.href || "";
+            const promise = originalFetch.apply(this, args);
+            if (
+              AccountIdentity.isIdentityUrl(url) &&
+              promise &&
+              typeof promise.then === "function"
+            ) {
+              return promise.then((response) => {
+                try {
+                  const finalUrl = (response && response.url) || url;
+                  if (AccountIdentity.isIdentityUrl(finalUrl)) {
+                    response
+                      .clone()
+                      .json()
+                      .then((payload) =>
+                        AccountIdentity.consumeNetworkPayload(finalUrl, payload)
+                      )
+                      .catch(() => {});
+                  }
+                } catch (e) {
+                  // ignore
+                }
+                return response;
+              });
+            }
+            return promise;
+          };
+        }
+      } catch (e) {
+        // ignore
+      }
+    },
+  };
+
+  AccountIdentity.install();
+
   class ActivationManager {
     static gmFetch(url, options = {}) {
       return new Promise((resolve, reject) => {
@@ -11253,7 +11919,27 @@
       });
     }
 
+    static getAccountBinding() {
+      try {
+        return typeof AccountIdentity !== "undefined"
+          ? AccountIdentity.get()
+          : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    static getAccountBoundDeviceId() {
+      const binding = this.getAccountBinding();
+      return binding && binding.hash ? `vahd_${binding.hash}` : "";
+    }
+
     static getDeviceId() {
+      const bound = this.getAccountBoundDeviceId();
+      return bound || this.getBaseDeviceId();
+    }
+
+    static getBaseDeviceId() {
       try {
         let id = localStorage.getItem(VAH_DEVICE_KEY);
         if (!id || !/^[A-Za-z0-9_-]{8,80}$/.test(id)) {
@@ -11311,6 +11997,8 @@
         localStorageRef.removeItem("activationReceipt");
         localStorageRef.removeItem("activationLastVerifiedAt");
         localStorageRef.removeItem("activationExpiresAt");
+        localStorageRef.removeItem("activationAccountHash");
+        localStorageRef.removeItem("activationAccountMask");
       } catch (e) {
         // 忽略存储异常
       }
@@ -11326,7 +12014,15 @@
           throw new Error("激活卡密格式有误");
         }
 
-        const deviceId = this.getDeviceId();
+        const accountBinding = this.getAccountBinding();
+        if (!accountBinding || !accountBinding.hash) {
+          const error = new Error(
+            "无法识别当前登录账号，请先登录账号后再激活 VIP"
+          );
+          error.code = "account_required";
+          throw error;
+        }
+        const deviceId = `vahd_${accountBinding.hash}`;
         let payload = null;
         try {
           const response = await this.gmFetch(
@@ -11338,6 +12034,9 @@
                 cardKey: normalized,
                 deviceId,
                 product: ACTIVATION_PRODUCT,
+                accountId: accountBinding.hash,
+                accountType: accountBinding.type,
+                accountBound: true,
               }),
               timeout: 15000,
             }
@@ -11370,8 +12069,15 @@
         const expiresAt = plan === "monthly" ? payload.expiresAt || "" : "";
         const license = String(payload.license || "");
         const licensePayload = this.decodeLicensePayload(license);
-        if (!license || !licensePayload || licensePayload.v !== 3) {
-          throw new Error("激活服务器返回异常，请稍后重试");
+        if (
+          !license ||
+          !licensePayload ||
+          licensePayload.v !== 3 ||
+          String(licensePayload.d || "") !== deviceId
+        ) {
+          throw new Error(
+            "激活服务器返回的授权与当前账号不匹配，请稍后重试"
+          );
         }
 
         state.activation.isActivated = true;
@@ -11387,6 +12093,8 @@
         localStorage.setItem("activationPlan", plan);
         localStorage.setItem("activationLicense", license);
         localStorage.setItem("activationLastVerifiedAt", String(Date.now()));
+        localStorage.setItem("activationAccountHash", accountBinding.hash);
+        localStorage.setItem("activationAccountMask", accountBinding.mask || "");
         localStorage.removeItem("activationReceipt");
         localStorage.removeItem("usedMonthlyKeys");
         if (expiresAt) {
@@ -11447,11 +12155,44 @@
       if (!payload || payload.v !== 3) {
         return invalidate();
       }
-      const deviceId = this.getDeviceId();
+      const binding = this.getAccountBinding();
+      const baseDeviceId = this.getBaseDeviceId();
+      const accountBoundId =
+        binding && binding.hash ? `vahd_${binding.hash}` : "";
+      const licensedDeviceId = String(payload.d || "");
+      const isAccountBoundLicense =
+        !!accountBoundId && licensedDeviceId === accountBoundId;
+      const isLegacyDeviceLicense =
+        !!licensedDeviceId && licensedDeviceId === baseDeviceId;
+      if (!isAccountBoundLicense && !isLegacyDeviceLicense) {
+        state.activation.isActivated = false;
+        return false;
+      }
+      if (!binding) {
+        state.activation.isActivated = false;
+        return false;
+      }
+      const storedAccountHash = String(
+        localStorage.getItem("activationAccountHash") || ""
+      );
+      if (storedAccountHash && storedAccountHash !== binding.hash) {
+        state.activation.isActivated = false;
+        return false;
+      }
+      try {
+        if (storedAccountHash !== binding.hash) {
+          localStorage.setItem("activationAccountHash", binding.hash);
+          localStorage.setItem(
+            "activationAccountMask",
+            binding.mask || ""
+          );
+        }
+      } catch (e) {
+        // 忽略存储异常
+      }
       if (
         payload.p !== ACTIVATION_PRODUCT ||
-        payload.plan !== storedPlan ||
-        payload.d !== deviceId
+        payload.plan !== storedPlan
       ) {
         return invalidate();
       }
@@ -11504,14 +12245,45 @@
       const interval = 10 * 60 * 1000;
       if (!force && Date.now() - last < interval) return true;
 
-      const deviceId = this.getDeviceId();
+      const accountBinding = this.getAccountBinding();
+      if (!accountBinding || !accountBinding.hash) {
+        return false;
+      }
+      const licensePayload = this.decodeLicensePayload(license);
+      const accountBoundId = `vahd_${accountBinding.hash}`;
+      const baseDeviceId = this.getBaseDeviceId();
+      const licensedDeviceId = String(
+        (licensePayload && licensePayload.d) || ""
+      );
+      let deviceId = "";
+      if (licensedDeviceId === accountBoundId) {
+        deviceId = accountBoundId;
+      } else if (licensedDeviceId === baseDeviceId) {
+        const storedAccountHash = String(
+          localStorage.getItem("activationAccountHash") || ""
+        );
+        if (storedAccountHash && storedAccountHash !== accountBinding.hash) {
+          state.activation.isActivated = false;
+          return false;
+        }
+        deviceId = baseDeviceId;
+      } else {
+        state.activation.isActivated = false;
+        return false;
+      }
       try {
         const response = await this.gmFetch(
           `${ACTIVATION_API_BASE}/api/verify`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            data: JSON.stringify({ license, deviceId }),
+            data: JSON.stringify({
+              license,
+              deviceId,
+              accountId: accountBinding.hash,
+              accountType: accountBinding.type,
+              accountBound: true,
+            }),
             timeout: 10000,
           }
         );
@@ -11572,6 +12344,15 @@
       const legacyKey = String(localStorage.getItem("cardKey") || "")
         .trim()
         .toUpperCase();
+      if (
+        (hasLicense || legacyStatus === "true") &&
+        typeof AccountIdentity !== "undefined"
+      ) {
+        const waitStart = Date.now();
+        while (!AccountIdentity.get() && Date.now() - waitStart < 1500) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+      }
       if (!hasLicense && legacyStatus === "true" && legacyKey) {
         try {
           await this.activateWithCardKey(legacyKey);
@@ -18510,6 +19291,17 @@
       dialog = createActivationDialog();
       document.body.appendChild(dialog);
     }
+    const accountHint = dialog.querySelector("#activation-account-hint");
+    if (accountHint) {
+      const binding =
+        typeof AccountIdentity !== "undefined" ? AccountIdentity.get() : null;
+      if (binding) {
+        accountHint.textContent = `当前登录账号：${AccountIdentity.getDisplayText()}（激活码将绑定该账号）`;
+      } else {
+        accountHint.textContent =
+          "未识别到当前登录账号，请先登录账号后再激活";
+      }
+    }
     openDialog(dialog);
   }
 
@@ -18588,6 +19380,12 @@
     divider.className = "bhp-activation-divider";
     divider.textContent = "已有激活码？";
 
+    const accountHint = document.createElement("div");
+    accountHint.id = "activation-account-hint";
+    accountHint.className = "bhp-field-hint";
+    accountHint.style.margin = "8px 0 0";
+    accountHint.textContent = "正在识别当前登录账号...";
+
     const field = document.createElement("div");
     field.className = "bhp-activation-field";
 
@@ -18618,9 +19416,18 @@
 
     const hintRow = document.createElement("div");
     hintRow.className = "bhp-vip-link-row";
-    hintRow.textContent = "购买后自动发放 36 位激活码；单端卡仅限对应脚本使用，通用卡可在 BOSS 与智联各激活一次（分别绑定首次激活设备）";
+    hintRow.textContent = "购买后自动发放 36 位激活码；单端卡仅限对应脚本使用，通用卡可在 BOSS 与智联各激活一次（分别绑定当前登录账号，切换账号后需重新激活）";
 
-    body.append(badge, title, planGrid, divider, field, activateBtn, hintRow);
+    body.append(
+      badge,
+      title,
+      planGrid,
+      divider,
+      accountHint,
+      field,
+      activateBtn,
+      hintRow
+    );
 
     const setStatus = (message, type = "") => {
       status.textContent = message || "";
@@ -26331,6 +27138,10 @@
   };
 
   const RELEASE_NOTES = {
+    "1.7.20": [
+      "修复：VIP 激活未绑定当前登录账号，切换账号后旧激活状态仍可能继续生效的问题",
+      "修复：未登录或无法识别账号时激活流程未给出明确账号提示的问题"
+    ],
     "1.7.19": [
       "修复：投递招聘者状态（多选）下拉选项被下方设置项遮挡、无法完整显示和选择的问题",
       "修复：自定义下拉菜单在设置面板底部空间不足时未自动向上展开的问题",
