@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联招聘海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.7.20
+// @version      1.7.21
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化、定时投递、投递完成后自动关机、跨城市任务队列与断点续投、风控分级与验证码暂停通知、HR 在线优先与匹配度排序、关键消息提醒与人工接管、日志导出与运行状态、配置备份与 Android 模块互通、诊断与帮助中心
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -365,7 +365,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.7.20",
+    version: "1.7.21",
     copyright: "© 2026 VAH",
   };
 
@@ -11295,12 +11295,14 @@
     consider(best, type, value, source, score) {
       const candidate = this.buildBinding(type, value, source, score);
       if (!candidate) return best;
+      if (this._collector) this._collector.push(candidate);
       if (!best || candidate.score > best.score) return candidate;
       return best;
     },
 
     considerBest(current, candidate) {
       if (!candidate) return current;
+      if (this._collector) this._collector.push(candidate);
       if (!current || candidate.score > current.score) return candidate;
       return current;
     },
@@ -11714,6 +11716,25 @@
       return this.readCache();
     },
 
+    getAllCandidates() {
+      const collected = [];
+      this._collector = collected;
+      try {
+        this.scanAll();
+      } finally {
+        this._collector = null;
+      }
+      const map = new Map();
+      for (const candidate of collected) {
+        if (!candidate || !candidate.hash) continue;
+        const existing = map.get(candidate.hash);
+        if (!existing || candidate.score > existing.score) {
+          map.set(candidate.hash, candidate);
+        }
+      }
+      return Array.from(map.values()).sort((a, b) => b.score - a.score);
+    },
+
     getHash() {
       const b = this.get();
       return b ? b.hash : "";
@@ -11889,6 +11910,172 @@
 
   AccountIdentity.install();
 
+  // ==================== 激活信息跨子域同步（Cookie 镜像） ====================
+  const ActivationStore = {
+    COOKIE_PREFIX: "vahvip_",
+    REVOKED_COOKIE: "vahvip_revoked",
+    REVOKED_TTL_MS: 7 * 86400 * 1000,
+    KEYS: [
+      "activationStatus",
+      "activationDate",
+      "cardKey",
+      "activationPlan",
+      "activationLicense",
+      "activationExpiresAt",
+      "activationLastVerifiedAt",
+      "activationAccountHash",
+      "activationAccountHashes",
+      "activationAccountMask",
+      VAH_DEVICE_KEY,
+    ],
+
+    getCookieDomain() {
+      try {
+        const host = String(location.hostname || "").toLowerCase();
+        if (!host || host === "localhost" || /^[\d.]+$/.test(host)) return "";
+        const parts = host.split(".");
+        if (parts.length < 2) return "";
+        return "." + parts.slice(-2).join(".");
+      } catch (e) {
+        return "";
+      }
+    },
+
+    cookieName(key) {
+      return (
+        this.COOKIE_PREFIX + String(key || "").replace(/[^A-Za-z0-9_]/g, "_")
+      );
+    },
+
+    readCookieValue(name) {
+      try {
+        const cookies = String(document.cookie || "").split(";");
+        for (const chunk of cookies) {
+          const idx = chunk.indexOf("=");
+          if (idx < 0) continue;
+          if (chunk.slice(0, idx).trim() === name) {
+            const raw = chunk.slice(idx + 1).trim();
+            try {
+              return decodeURIComponent(raw);
+            } catch (e) {
+              return raw;
+            }
+          }
+        }
+      } catch (e) {
+        // ignore
+      }
+      return null;
+    },
+
+    writeCookieValue(name, value, ttlMs) {
+      try {
+        const domain = this.getCookieDomain();
+        const maxAge = Math.floor(
+          (ttlMs || 400 * 86400 * 1000) / 1000
+        );
+        let cookie = `${name}=${encodeURIComponent(
+          String(value)
+        )}; path=/; max-age=${maxAge}; SameSite=Lax`;
+        if (domain) cookie += `; domain=${domain}`;
+        if (location.protocol === "https:") cookie += "; Secure";
+        document.cookie = cookie;
+      } catch (e) {
+        // ignore
+      }
+    },
+
+    deleteCookieValue(name) {
+      try {
+        const domain = this.getCookieDomain();
+        let cookie = `${name}=; path=/; max-age=0; SameSite=Lax`;
+        if (domain) cookie += `; domain=${domain}`;
+        if (location.protocol === "https:") cookie += "; Secure";
+        document.cookie = cookie;
+      } catch (e) {
+        // ignore
+      }
+    },
+
+    isRevoked() {
+      const value = this.readCookieValue(this.REVOKED_COOKIE);
+      const until = Number(value || 0);
+      return Number.isFinite(until) && until > Date.now();
+    },
+
+    getItem(key) {
+      const cookieVal = this.readCookieValue(this.cookieName(key));
+      if (cookieVal !== null) {
+        try {
+          localStorage.setItem(key, cookieVal);
+        } catch (e) {
+          // ignore
+        }
+        return cookieVal;
+      }
+      if (key !== VAH_DEVICE_KEY && this.isRevoked()) {
+        try {
+          localStorage.removeItem(key);
+        } catch (e) {
+          // ignore
+        }
+        return null;
+      }
+      let localVal = null;
+      try {
+        localVal = localStorage.getItem(key);
+      } catch (e) {
+        localVal = null;
+      }
+      if (localVal !== null && localVal !== "") {
+        this.writeCookieValue(this.cookieName(key), localVal);
+        return localVal;
+      }
+      return null;
+    },
+
+    setItem(key, value) {
+      const text = String(value == null ? "" : value);
+      try {
+        localStorage.setItem(key, text);
+      } catch (e) {
+        // ignore
+      }
+      this.writeCookieValue(this.cookieName(key), text);
+      this.deleteCookieValue(this.REVOKED_COOKIE);
+    },
+
+    removeItem(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {
+        // ignore
+      }
+      this.deleteCookieValue(this.cookieName(key));
+    },
+
+    markRevoked() {
+      this.writeCookieValue(
+        this.REVOKED_COOKIE,
+        String(Date.now() + this.REVOKED_TTL_MS),
+        this.REVOKED_TTL_MS
+      );
+    },
+
+    clearActivationData() {
+      for (const key of this.KEYS) {
+        if (key === VAH_DEVICE_KEY) continue;
+        try {
+          localStorage.removeItem(key);
+        } catch (e) {
+          // ignore
+        }
+        this.deleteCookieValue(this.cookieName(key));
+      }
+      this.markRevoked();
+    },
+  };
+
   class ActivationManager {
     static gmFetch(url, options = {}) {
       return new Promise((resolve, reject) => {
@@ -11929,6 +12116,130 @@
       }
     }
 
+    static getAccountCandidates() {
+      try {
+        if (typeof AccountIdentity === "undefined") return [];
+        const list =
+          typeof AccountIdentity.getAllCandidates === "function"
+            ? AccountIdentity.getAllCandidates()
+            : [AccountIdentity.get()].filter(Boolean);
+        return list
+          .filter((item) => item && item.hash && item.score >= 80)
+          .sort((a, b) => b.score - a.score);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    static getStoredAccountHashes() {
+      const hashes = [];
+      const add = (value) => {
+        const text = String(value || "").trim().toLowerCase();
+        if (/^[0-9a-f]{32}$/.test(text) && !hashes.includes(text)) {
+          hashes.push(text);
+        }
+      };
+      try {
+        const raw = ActivationStore.getItem("activationAccountHashes");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) parsed.forEach(add);
+        }
+      } catch (e) {
+        // ignore
+      }
+      try {
+        add(ActivationStore.getItem("activationAccountHash"));
+      } catch (e) {
+        // ignore
+      }
+      return hashes;
+    }
+
+    static persistAccountHashes(hashes, primaryHash, mask) {
+      const unique = [];
+      const add = (value) => {
+        const text = String(value || "").trim().toLowerCase();
+        if (/^[0-9a-f]{32}$/.test(text) && !unique.includes(text)) {
+          unique.push(text);
+        }
+      };
+      (hashes || []).forEach(add);
+      if (primaryHash) {
+        const p = String(primaryHash).trim().toLowerCase();
+        if (/^[0-9a-f]{32}$/.test(p)) {
+          if (!unique.includes(p)) unique.unshift(p);
+          ActivationStore.setItem("activationAccountHash", p);
+        }
+      }
+      ActivationStore.setItem(
+        "activationAccountHashes",
+        JSON.stringify(unique.slice(0, 30))
+      );
+      if (mask) ActivationStore.setItem("activationAccountMask", mask);
+    }
+
+    static getAccountMatch() {
+      const candidates = this.getAccountCandidates();
+      const liveHashes = candidates.map((item) => item.hash);
+      const storedHashes = this.getStoredAccountHashes();
+      const storedSet = new Set(storedHashes);
+      const matched = liveHashes.filter((hash) => storedSet.has(hash));
+      return {
+        primary: candidates[0] || null,
+        candidates,
+        liveHashes,
+        storedHashes,
+        matched,
+        hasLive: liveHashes.length > 0,
+        hasStored: storedHashes.length > 0,
+      };
+    }
+
+    static evaluateAccountBinding(payload, persist = false) {
+      const baseDeviceId = this.getBaseDeviceId();
+      const licensedDeviceId = String((payload && payload.d) || "");
+      const licensedMatch = /^vahd_([0-9a-f]{32})$/i.exec(licensedDeviceId);
+      const licensedHash = licensedMatch
+        ? licensedMatch[1].toLowerCase()
+        : "";
+      const match = this.getAccountMatch();
+      const result = {
+        valid: false,
+        match,
+        licensedHash,
+        baseDeviceId,
+        licensedDeviceId,
+        isLegacy: licensedDeviceId === baseDeviceId,
+      };
+      if (!match.hasLive) return result;
+      const liveSet = new Set(match.liveHashes.map((h) => h.toLowerCase()));
+      const storedSet = new Set(match.storedHashes.map((h) => h.toLowerCase()));
+      if (result.isLegacy) {
+        result.valid = match.hasStored
+          ? match.liveHashes.some((h) => storedSet.has(String(h).toLowerCase()))
+          : true;
+      } else if (licensedHash) {
+        result.valid = match.hasStored
+          ? match.liveHashes.some((h) => storedSet.has(String(h).toLowerCase())) &&
+            (storedSet.has(licensedHash) || liveSet.has(licensedHash))
+          : liveSet.has(licensedHash);
+      }
+      if (result.valid && persist && match.primary) {
+        const merged = [
+          ...match.storedHashes,
+          ...match.liveHashes,
+          ...(licensedHash ? [licensedHash] : []),
+        ];
+        this.persistAccountHashes(
+          merged,
+          licensedHash || match.primary.hash,
+          match.primary.mask || ""
+        );
+      }
+      return result;
+    }
+
     static getAccountBoundDeviceId() {
       const binding = this.getAccountBinding();
       return binding && binding.hash ? `vahd_${binding.hash}` : "";
@@ -11941,7 +12252,7 @@
 
     static getBaseDeviceId() {
       try {
-        let id = localStorage.getItem(VAH_DEVICE_KEY);
+        let id = ActivationStore.getItem(VAH_DEVICE_KEY);
         if (!id || !/^[A-Za-z0-9_-]{8,80}$/.test(id)) {
           const bytes = new Uint8Array(16);
           if (typeof crypto !== "undefined" && crypto.getRandomValues) {
@@ -11955,7 +12266,7 @@
             .map((b) => b.toString(16).padStart(2, "0"))
             .join("");
           id = "vahd_" + hex;
-          localStorage.setItem(VAH_DEVICE_KEY, id);
+          ActivationStore.setItem(VAH_DEVICE_KEY, id);
         }
         return id;
       } catch (e) {
@@ -11990,15 +12301,11 @@
       }
     }
 
-    static clearActivationStorage(localStorageRef = localStorage) {
+    static clearActivationStorage() {
       try {
-        localStorageRef.setItem("activationStatus", "false");
-        localStorageRef.removeItem("activationLicense");
-        localStorageRef.removeItem("activationReceipt");
-        localStorageRef.removeItem("activationLastVerifiedAt");
-        localStorageRef.removeItem("activationExpiresAt");
-        localStorageRef.removeItem("activationAccountHash");
-        localStorageRef.removeItem("activationAccountMask");
+        ActivationStore.removeItem("activationReceipt");
+        ActivationStore.removeItem("usedMonthlyKeys");
+        ActivationStore.clearActivationData();
       } catch (e) {
         // 忽略存储异常
       }
@@ -12022,6 +12329,16 @@
           error.code = "account_required";
           throw error;
         }
+        const accountCandidates = this.getAccountCandidates();
+        const accountHashes = [];
+        accountCandidates.forEach((item) => {
+          if (item && item.hash && !accountHashes.includes(item.hash)) {
+            accountHashes.push(item.hash);
+          }
+        });
+        if (!accountHashes.includes(accountBinding.hash)) {
+          accountHashes.unshift(accountBinding.hash);
+        }
         const deviceId = `vahd_${accountBinding.hash}`;
         let payload = null;
         try {
@@ -12035,6 +12352,7 @@
                 deviceId,
                 product: ACTIVATION_PRODUCT,
                 accountId: accountBinding.hash,
+                accountHashes: accountHashes,
                 accountType: accountBinding.type,
                 accountBound: true,
               }),
@@ -12087,20 +12405,26 @@
         state.activation.expiresAt = expiresAt;
         state.activation.expiredAt = "";
 
-        localStorage.setItem("activationStatus", "true");
-        localStorage.setItem("activationDate", activatedAt);
-        localStorage.setItem("cardKey", normalized);
-        localStorage.setItem("activationPlan", plan);
-        localStorage.setItem("activationLicense", license);
-        localStorage.setItem("activationLastVerifiedAt", String(Date.now()));
-        localStorage.setItem("activationAccountHash", accountBinding.hash);
-        localStorage.setItem("activationAccountMask", accountBinding.mask || "");
-        localStorage.removeItem("activationReceipt");
-        localStorage.removeItem("usedMonthlyKeys");
+        ActivationStore.setItem("activationStatus", "true");
+        ActivationStore.setItem("activationDate", activatedAt);
+        ActivationStore.setItem("cardKey", normalized);
+        ActivationStore.setItem("activationPlan", plan);
+        ActivationStore.setItem("activationLicense", license);
+        ActivationStore.setItem(
+          "activationLastVerifiedAt",
+          String(Date.now())
+        );
+        this.persistAccountHashes(
+          accountHashes,
+          accountBinding.hash,
+          accountBinding.mask || ""
+        );
+        ActivationStore.removeItem("activationReceipt");
+        ActivationStore.removeItem("usedMonthlyKeys");
         if (expiresAt) {
-          localStorage.setItem("activationExpiresAt", expiresAt);
+          ActivationStore.setItem("activationExpiresAt", expiresAt);
         } else {
-          localStorage.removeItem("activationExpiresAt");
+          ActivationStore.removeItem("activationExpiresAt");
         }
 
         return {
@@ -12127,15 +12451,15 @@
     }
 
     static checkActivationStatus() {
-      const activationStatus = localStorage.getItem("activationStatus");
-      const activationDate = localStorage.getItem("activationDate");
-      const cardKey = String(localStorage.getItem("cardKey") || "")
+      const activationStatus = ActivationStore.getItem("activationStatus");
+      const activationDate = ActivationStore.getItem("activationDate");
+      const cardKey = String(ActivationStore.getItem("cardKey") || "")
         .trim()
         .toUpperCase();
-      const storedPlan = localStorage.getItem("activationPlan") || "permanent";
-      const expiresAt = localStorage.getItem("activationExpiresAt") || "";
+      const storedPlan = ActivationStore.getItem("activationPlan") || "permanent";
+      const expiresAt = ActivationStore.getItem("activationExpiresAt") || "";
       const licenseRaw = String(
-        localStorage.getItem("activationLicense") || ""
+        ActivationStore.getItem("activationLicense") || ""
       ).trim();
 
       const invalidate = () => {
@@ -12155,40 +12479,10 @@
       if (!payload || payload.v !== 3) {
         return invalidate();
       }
-      const binding = this.getAccountBinding();
-      const baseDeviceId = this.getBaseDeviceId();
-      const accountBoundId =
-        binding && binding.hash ? `vahd_${binding.hash}` : "";
-      const licensedDeviceId = String(payload.d || "");
-      const isAccountBoundLicense =
-        !!accountBoundId && licensedDeviceId === accountBoundId;
-      const isLegacyDeviceLicense =
-        !!licensedDeviceId && licensedDeviceId === baseDeviceId;
-      if (!isAccountBoundLicense && !isLegacyDeviceLicense) {
+      const accountCheck = this.evaluateAccountBinding(payload, true);
+      if (!accountCheck.valid) {
         state.activation.isActivated = false;
         return false;
-      }
-      if (!binding) {
-        state.activation.isActivated = false;
-        return false;
-      }
-      const storedAccountHash = String(
-        localStorage.getItem("activationAccountHash") || ""
-      );
-      if (storedAccountHash && storedAccountHash !== binding.hash) {
-        state.activation.isActivated = false;
-        return false;
-      }
-      try {
-        if (storedAccountHash !== binding.hash) {
-          localStorage.setItem("activationAccountHash", binding.hash);
-          localStorage.setItem(
-            "activationAccountMask",
-            binding.mask || ""
-          );
-        }
-      } catch (e) {
-        // 忽略存储异常
       }
       if (
         payload.p !== ACTIVATION_PRODUCT ||
@@ -12213,7 +12507,7 @@
           state.activation.expiredAt = expiresAt;
           state.activation.cardKey = cardKey;
           try {
-            localStorage.setItem("activationStatus", "false");
+            ActivationStore.setItem("activationStatus", "false");
           } catch (e) {
             // 忽略存储异常
           }
@@ -12232,16 +12526,18 @@
 
     static async verifyActivationOnline(options = {}) {
       const force = !!options.force;
-      const license = localStorage.getItem("activationLicense") || "";
-      const cardKey = localStorage.getItem("cardKey") || "";
+      const license = ActivationStore.getItem("activationLicense") || "";
+      const cardKey = ActivationStore.getItem("cardKey") || "";
       if (
         !license ||
         !cardKey ||
-        localStorage.getItem("activationStatus") !== "true"
+        ActivationStore.getItem("activationStatus") !== "true"
       ) {
         return false;
       }
-      const last = Number(localStorage.getItem("activationLastVerifiedAt") || 0);
+      const last = Number(
+        ActivationStore.getItem("activationLastVerifiedAt") || 0
+      );
       const interval = 10 * 60 * 1000;
       if (!force && Date.now() - last < interval) return true;
 
@@ -12250,27 +12546,15 @@
         return false;
       }
       const licensePayload = this.decodeLicensePayload(license);
-      const accountBoundId = `vahd_${accountBinding.hash}`;
-      const baseDeviceId = this.getBaseDeviceId();
-      const licensedDeviceId = String(
-        (licensePayload && licensePayload.d) || ""
-      );
-      let deviceId = "";
-      if (licensedDeviceId === accountBoundId) {
-        deviceId = accountBoundId;
-      } else if (licensedDeviceId === baseDeviceId) {
-        const storedAccountHash = String(
-          localStorage.getItem("activationAccountHash") || ""
-        );
-        if (storedAccountHash && storedAccountHash !== accountBinding.hash) {
-          state.activation.isActivated = false;
-          return false;
-        }
-        deviceId = baseDeviceId;
-      } else {
+      if (!licensePayload || licensePayload.v !== 3) {
+        return false;
+      }
+      const accountCheck = this.evaluateAccountBinding(licensePayload, true);
+      if (!accountCheck.valid) {
         state.activation.isActivated = false;
         return false;
       }
+      const deviceId = accountCheck.licensedDeviceId;
       try {
         const response = await this.gmFetch(
           `${ACTIVATION_API_BASE}/api/verify`,
@@ -12294,16 +12578,19 @@
           data = null;
         }
         if (response.ok && data && data.ok) {
-          localStorage.setItem("activationLastVerifiedAt", String(Date.now()));
+          ActivationStore.setItem(
+            "activationLastVerifiedAt",
+            String(Date.now())
+          );
           if (data.data) {
             if (data.data.plan === "monthly" && data.data.expiresAt) {
-              localStorage.setItem(
+              ActivationStore.setItem(
                 "activationExpiresAt",
                 data.data.expiresAt
               );
             }
             if (data.data.activatedAt) {
-              localStorage.setItem("activationDate", data.data.activatedAt);
+              ActivationStore.setItem("activationDate", data.data.activatedAt);
             }
           }
           return true;
@@ -12339,9 +12626,9 @@
 
     static async initializeActivation() {
       // 兼容旧版本离线激活：若本地是旧版激活状态且没有新许可证，尝试向服务器首次核销迁移
-      const hasLicense = !!localStorage.getItem("activationLicense");
-      const legacyStatus = localStorage.getItem("activationStatus");
-      const legacyKey = String(localStorage.getItem("cardKey") || "")
+      const hasLicense = !!ActivationStore.getItem("activationLicense");
+      const legacyStatus = ActivationStore.getItem("activationStatus");
+      const legacyKey = String(ActivationStore.getItem("cardKey") || "")
         .trim()
         .toUpperCase();
       if (
@@ -12349,7 +12636,10 @@
         typeof AccountIdentity !== "undefined"
       ) {
         const waitStart = Date.now();
-        while (!AccountIdentity.get() && Date.now() - waitStart < 1500) {
+        while (
+          AccountIdentity.getAllCandidates().length === 0 &&
+          Date.now() - waitStart < 1500
+        ) {
           await new Promise((resolve) => setTimeout(resolve, 250));
         }
       }
@@ -12359,8 +12649,8 @@
         } catch (error) {
           if (error && error.code && error.code !== "bad_request") {
             try {
-              localStorage.setItem("activationStatus", "false");
-              localStorage.removeItem("activationReceipt");
+              ActivationStore.setItem("activationStatus", "false");
+              ActivationStore.removeItem("activationReceipt");
             } catch (e) {
               // 忽略存储异常
             }
@@ -17489,12 +17779,21 @@
         const offline =
           (typeof navigator !== "undefined" && navigator.onLine === false) ||
           (error && error.code === "offline");
+        const timeout =
+          !offline &&
+          /超时|timeout|timed\s*out|abort/i.test(
+            String(
+              (error && (error.code || error.message || error.error)) || error || ""
+            )
+          );
         this.block(
-          offline ? "offline" : "network",
+          offline ? "offline" : timeout ? "timeout" : "network",
           null,
           offline
             ? "未检测到可用网络连接，请连接网络后点击重试。"
-            : "网络连接异常，无法完成检查，请检查网络后点击重试。"
+            : timeout
+            ? "检查运行环境超时：验证与更新服务位于海外，国内网络可能无法直接访问。\n请开启可访问国外网络的代理 / VPN（或切换网络）后点击「重新检测」。"
+            : "网络连接异常，无法完成检查，请检查网络后点击重试。\n如已联网仍无法通过，请尝试开启可访问国外网络的代理 / VPN 后重试。"
         );
       } finally {
         this.checking = false;
@@ -17650,9 +17949,16 @@
         this.primaryBtn.textContent = "前往更新";
       } else {
         this.titleEl.textContent =
-          reason === "offline" ? "网络连接不可用" : "网络连接异常";
+          reason === "offline"
+            ? "网络连接不可用"
+            : reason === "timeout"
+            ? "环境检查超时"
+            : "网络连接异常";
         this.descEl.textContent = this.message || "请检查网络连接后重试。";
-        this.versionEl.textContent = "请确保设备已连接到互联网";
+        this.versionEl.textContent =
+          reason === "timeout"
+            ? "验证服务位于海外，建议开启代理 / VPN 后重试"
+            : "请确保设备已连接到互联网；必要时开启代理 / VPN";
         this.primaryBtn.style.display = "none";
         this.retryBtn.style.display = "";
         this.retryBtn.textContent = "重新检测";
@@ -19416,7 +19722,8 @@
 
     const hintRow = document.createElement("div");
     hintRow.className = "bhp-vip-link-row";
-    hintRow.textContent = "购买后自动发放 36 位激活码；单端卡仅限对应脚本使用，通用卡可在 BOSS 与智联各激活一次（分别绑定当前登录账号，切换账号后需重新激活）";
+    hintRow.textContent =
+      "购买后自动发放 36 位激活码；单端卡仅限对应脚本使用，通用卡（￥39.9/月、￥59.9/永久）可在 BOSS、智联、猎聘、前程无忧、鱼泡五个脚本各激活一次（分别绑定当前登录账号，切换账号后需重新激活）";
 
     body.append(
       badge,
@@ -27138,6 +27445,11 @@
   };
 
   const RELEASE_NOTES = {
+    "1.7.21": [
+      "修复：已激活 VIP 后消息页面仍弹出开通 VIP 弹窗的问题",
+      "修复：环境检查超时后未给出开启国外代理 / VPN 的提示，导致用户卡在环境检查的问题",
+      "修复：激活弹窗底部通用卡说明仍显示仅部分平台通用的问题"
+    ],
     "1.7.20": [
       "修复：VIP 激活未绑定当前登录账号，切换账号后旧激活状态仍可能继续生效的问题",
       "修复：未登录或无法识别账号时激活流程未给出明确账号提示的问题"
