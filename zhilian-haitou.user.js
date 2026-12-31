@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI-智联招聘海投助手
 // @namespace    vah-zhilian-assistant
-// @version      1.7.18
+// @version      1.7.19
 // @description  VAH 出品的智联招聘 AI 求职工作台：PDF/Word/TXT 简历 AI 分析、个性化开场白、结构化 AI 回复、HR 拒绝识别、智能简历发送、官方经验学历筛选、投递去重与投递数据可视化、定时投递、投递完成后自动关机、跨城市任务队列与断点续投、风控分级与验证码暂停通知、HR 在线优先与匹配度排序、关键消息提醒与人工接管、日志导出与运行状态、配置备份与 Android 模块互通、诊断与帮助中心
 // @author       VAH
 // @copyright    Copyright (c) 2026 VAH
@@ -365,7 +365,7 @@
     author: "VAH",
     tagline: "简历驱动 · 智能投递",
     chatTagline: "简历驱动 · 智能沟通",
-    version: "1.7.18",
+    version: "1.7.19",
     copyright: "© 2026 VAH",
   };
 
@@ -8898,6 +8898,78 @@
   box-shadow: none;
 }
 
+/* ============ VIP 锁定与下拉浮层修复 ============ */
+.bhp-vip-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  color: #92400e;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.5;
+  vertical-align: middle;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.bhp-field.is-vip-locked,
+.setting-item.is-vip-locked {
+  cursor: pointer;
+  position: relative;
+}
+.bhp-field.is-vip-locked::after,
+.setting-item.is-vip-locked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  cursor: pointer;
+  border-radius: inherit;
+}
+.bhp-field.is-vip-locked .bhp-field-label {
+  opacity: 0.72;
+}
+.bhp-field.is-vip-locked .bhp-input,
+.bhp-field.is-vip-locked .bhp-select,
+.setting-item.is-vip-locked .bhp-input,
+.setting-item.is-vip-locked .bhp-select,
+.setting-item.is-vip-locked .bhp-textarea,
+.bhp-field .bhp-input.is-locked,
+.bhp-field .bhp-select.is-locked,
+.bhp-input.is-locked,
+.bhp-select.is-locked,
+.bhp-textarea.is-locked {
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+}
+.setting-item.is-vip-locked {
+  cursor: pointer;
+}
+.setting-item.is-vip-locked .setting-item-title,
+.setting-item.is-vip-locked .setting-item-desc {
+  opacity: 0.78;
+}
+.setting-item.is-vip-locked .bhp-chip {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+}
+.setting-item.is-vip-locked .toggle-switch,
+.setting-item.is-vip-locked .select-header {
+  opacity: 0.55;
+  cursor: not-allowed !important;
+}
+#boss-settings-dialog .setting-item.is-dropdown-open,
+#boss-settings-dialog .setting-item:has(#recruiter-status-select.open) {
+  position: relative !important;
+  z-index: 60 !important;
+}
+#recruiter-status-select.open-up .select-options {
+  top: auto !important;
+  bottom: calc(100% + 6px) !important;
+}
+
 `;
 
   // 省级行政区 -> 地级行政区（用于「输入省份也能匹配到省内城市」）
@@ -9606,6 +9678,68 @@
   const DAILY_APPLY_COUNT_KEY = "dailyApplyCount";
   const DAILY_APPLY_DATE_KEY = "dailyApplyDate";
 
+  function isVipActive() {
+    return !!(state.activation && state.activation.isActivated);
+  }
+
+  function markVipLockedField(fieldEl, controlEl, featureName) {
+    const label = fieldEl ? fieldEl.querySelector(".bhp-field-label") : null;
+    if (label && !label.querySelector(".bhp-vip-tag")) {
+      const tag = document.createElement("span");
+      tag.className = "bhp-vip-tag";
+      tag.textContent = "VIP";
+      label.appendChild(tag);
+    }
+    if (controlEl) {
+      controlEl.disabled = true;
+      controlEl.classList.add("is-locked");
+      controlEl.title = `${featureName}为 VIP 专属，开通后可用`;
+    }
+    if (!fieldEl) return;
+    fieldEl.classList.add("is-vip-locked");
+    fieldEl.title = `${featureName}为 VIP 专属，开通后可用`;
+    fieldEl.addEventListener(
+      "click",
+      (event) => {
+        if (isVipActive()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        showActivationDialog();
+      },
+      true
+    );
+  }
+
+  function markVipLockedSetting(settingEl, featureName) {
+    if (!settingEl) return;
+    settingEl.classList.add("is-vip-locked");
+    const title = settingEl.querySelector(".setting-item-title");
+    if (title && !title.querySelector(".bhp-vip-tag")) {
+      const tag = document.createElement("span");
+      tag.className = "bhp-vip-tag";
+      tag.textContent = "VIP";
+      title.appendChild(tag);
+    }
+    settingEl
+      .querySelectorAll("input, select, textarea, button")
+      .forEach((el) => {
+        el.disabled = true;
+        el.classList.add("is-locked");
+        el.title = `${featureName}为 VIP 专属，开通后可用`;
+      });
+    settingEl.title = `${featureName}为 VIP 专属，开通后可用`;
+    settingEl.addEventListener(
+      "click",
+      (event) => {
+        if (isVipActive()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        showActivationDialog();
+      },
+      true
+    );
+  }
+
   const loadFilterPreferences = () => {
     try {
       const parsed = JSON.parse(localStorage.getItem(FILTER_STORAGE_KEY) || "{}");
@@ -9775,6 +9909,8 @@
       btn.textContent = "验证后继续海投";
     } else if (pause && pause.level === "cooldown") {
       btn.textContent = "冷却中 · 点击继续";
+    } else if (!isVipActive()) {
+      btn.textContent = "启动海投";
     } else if (TaskQueue.getWaitingCity()) {
       btn.textContent = `继续海投 · ${TaskQueue.getWaitingCity()}`;
     } else if (TaskQueue.canResume()) {
@@ -9786,6 +9922,22 @@
 
   function renderQueuePanel() {
     if (!elements.queuePanel) return;
+    if (!isVipActive()) {
+      if (elements.queueSummary) {
+        elements.queueSummary.textContent = "VIP 专属";
+        elements.queueSummary.className = "bhp-queue-summary is-idle";
+      }
+      if (elements.queueResetBtn) elements.queueResetBtn.disabled = true;
+      if (elements.queueList) {
+        elements.queueList.innerHTML = "";
+        const locked = document.createElement("div");
+        locked.className = "bhp-queue-empty";
+        locked.textContent =
+          "跨城市任务队列与断点续投为 VIP 专属功能，开通后按地区顺序逐城市投递并自动保存断点。";
+        elements.queueList.appendChild(locked);
+      }
+      return;
+    }
     const tasks = TaskQueue.getTasks();
     const savedSummary = TaskQueue.getSummary();
     const waitingCity = TaskQueue.getWaitingCity();
@@ -9857,9 +10009,19 @@
   function getRunStatusInfo() {
     const chat = isChatRunContext();
     const pause = state.riskPause;
-    const summary = TaskQueue.getSummary();
-    const activeTask = TaskQueue.getActiveTask();
-    const waitingCity = !chat ? TaskQueue.getWaitingCity() : "";
+    const summary = isVipActive()
+      ? TaskQueue.getSummary()
+      : {
+          ...TaskQueue.emptyStats(),
+          totalTasks: 0,
+          doneTasks: 0,
+          activeTask: null,
+          isMultiCity: false,
+          completed: false,
+        };
+    const activeTask = isVipActive() ? TaskQueue.getActiveTask() : null;
+    const waitingCity =
+      isVipActive() && !chat ? TaskQueue.getWaitingCity() : "";
     const takeoverCount = TakeoverManager.count();
     let status = "idle";
     let main = "未运行";
@@ -9896,7 +10058,7 @@
             : {};
         detail = `当前会话：${info.hrName || "识别中"}${
           info.company ? ` · ${info.company}` : ""
-        } · ${settings.autoReply ? "AI 自动回复" : "基础流程"}`;
+        } · ${isVipActive() && settings.autoReply ? "AI 自动回复" : "基础流程"}`;
       } else {
         main = "海投运行中";
         const total = Array.isArray(state.jobList) ? state.jobList.length : 0;
@@ -11481,6 +11643,7 @@
 
     static async _handleResumeSending(hrKey) {
       if (
+        isVipActive() &&
         state.settings.useAutoSendResume &&
         !state.hrInteractions.sentResumeHRs.has(hrKey)
       ) {
@@ -11496,6 +11659,7 @@
       }
 
       if (
+        isVipActive() &&
         state.settings.useAutoSendImageResume &&
         !state.hrInteractions.sentImageResumeHRs.has(hrKey)
       ) {
@@ -12644,6 +12808,7 @@
   ];
 
   function isWithinActiveHours(raw) {
+    if (!isVipActive()) return true;
     const text = String(raw || "")
       .trim()
       .replace(/[~～]/g, "-")
@@ -12729,6 +12894,9 @@
   }
 
   function getDailyScheduleWait() {
+    if (!isVipActive()) {
+      return { waiting: false, reason: "", nextAt: 0, startMinutes: null };
+    }
     const now = new Date();
     const startMinutes = parseDailyStartTime(settings.dailyStartTime);
     const days = normalizeDeliveryWeekdays(settings.deliveryWeekdays);
@@ -12847,6 +13015,7 @@
   }
 
   async function maybeAutoShutdown(reason) {
+    if (!isVipActive()) return false;
     if (!settings.autoShutdownEnabled) return false;
     if (typeof isChatRunContext === "function" && isChatRunContext()) return false;
     if (state.autoShutdownTriggered) return false;
@@ -14813,6 +14982,13 @@
         communicationIncludeCol.querySelector("input");
       elements.communicationModeSelector =
         communicationModeCol.querySelector("select");
+      if (!isVipActive()) {
+        markVipLockedField(
+          communicationIncludeCol,
+          elements.communicationIncludeInput,
+          "沟通岗位包含"
+        );
+      }
       grid.append(communicationIncludeCol, communicationModeCol);
 
       elements.communicationModeSelector.addEventListener("change", (e) => {
@@ -14942,13 +15118,15 @@
       const locationInputRow = document.createElement("div");
       locationInputRow.className = "bhp-location-row";
 
+      const vipActive = isVipActive();
       const locationOrderToggle = createToggleSwitch(
         "location-order",
-        preferences.locationOrder !== false,
+        vipActive && preferences.locationOrder !== false,
         (checked) => {
           state.locationOrderEnabled = !!checked;
           saveFilterPreferences();
-        }
+        },
+        true
       );
       locationOrderToggle.classList.add("bhp-location-order-toggle");
       const locationOrderText = document.createElement("span");
@@ -14975,14 +15153,26 @@
         "开启后生成跨城市任务队列：例如「成都，重庆，昆明」，先处理成都并保存断点；当前页面没有下一城市岗位时会暂停提醒，切换城市后点击继续即可接着投。关闭则按页面原顺序投递。";
       locationFilterCol.append(locationOrderHint);
 
-      const createOptionSwitch = (id, labelText, checked, title, onChange) => {
+      const createOptionSwitch = (
+        id,
+        labelText,
+        checked,
+        title,
+        onChange,
+        requiresActivation = false
+      ) => {
         const wrap = document.createElement("div");
         wrap.className = "bhp-option-switch";
         wrap.title = title || labelText;
         const text = document.createElement("span");
         text.className = "bhp-option-switch-text";
         text.textContent = labelText;
-        const toggle = createToggleSwitch(id, checked, onChange);
+        const toggle = createToggleSwitch(
+          id,
+          checked,
+          onChange,
+          requiresActivation
+        );
         text.addEventListener("click", () => {
           const switchEl = toggle.querySelector(".toggle-switch");
           if (switchEl) switchEl.click();
@@ -14994,32 +15184,35 @@
       const resumeSwitch = createOptionSwitch(
         "resume-enabled",
         "断点续投",
-        preferences.resume !== false,
+        vipActive && preferences.resume !== false,
         "自动保存已处理岗位，刷新页面或休息后可接着投；队列完成后自动开始新一轮",
         (checked) => {
           state.resumeEnabled = !!checked;
           saveFilterPreferences();
-        }
+        },
+        true
       );
       const onlineFirstSwitch = createOptionSwitch(
         "online-first",
         "HR 在线优先",
-        preferences.onlineFirst !== false,
+        vipActive && preferences.onlineFirst !== false,
         "同一城市内优先投递 HR 当前在线的岗位",
         (checked) => {
           state.onlineFirst = !!checked;
           saveFilterPreferences();
-        }
+        },
+        true
       );
       const matchSortSwitch = createOptionSwitch(
         "match-sort",
         "匹配度排序",
-        preferences.matchSort !== false,
+        vipActive && preferences.matchSort !== false,
         "综合职位名、简历技能/求职意向、福利标签和 HR 活跃度计算匹配分，从高到低投递",
         (checked) => {
           state.matchSortEnabled = !!checked;
           saveFilterPreferences();
-        }
+        },
+        true
       );
       elements.resumeEnabledInput = resumeSwitch.input;
       elements.onlineFirstInput = onlineFirstSwitch.input;
@@ -15055,18 +15248,26 @@
       elements.tagIncludeInput.value = preferences.tagInclude || "";
       elements.tagExcludeInput.value = preferences.tagExclude || "";
       elements.locationInput.value = preferences.location || "";
-      state.locationOrderEnabled = elements.locationOrderInput
-        ? !!elements.locationOrderInput.checked
-        : preferences.locationOrder !== false;
-      state.resumeEnabled = elements.resumeEnabledInput
-        ? !!elements.resumeEnabledInput.checked
-        : preferences.resume !== false;
-      state.onlineFirst = elements.onlineFirstInput
-        ? !!elements.onlineFirstInput.checked
-        : preferences.onlineFirst !== false;
-      state.matchSortEnabled = elements.matchSortInput
-        ? !!elements.matchSortInput.checked
-        : preferences.matchSort !== false;
+      state.locationOrderEnabled = vipActive
+        ? elements.locationOrderInput
+          ? !!elements.locationOrderInput.checked
+          : preferences.locationOrder !== false
+        : false;
+      state.resumeEnabled = vipActive
+        ? elements.resumeEnabledInput
+          ? !!elements.resumeEnabledInput.checked
+          : preferences.resume !== false
+        : false;
+      state.onlineFirst = vipActive
+        ? elements.onlineFirstInput
+          ? !!elements.onlineFirstInput.checked
+          : preferences.onlineFirst !== false
+        : false;
+      state.matchSortEnabled = vipActive
+        ? elements.matchSortInput
+          ? !!elements.matchSortInput.checked
+          : preferences.matchSort !== false
+        : false;
       elements.salaryMinInput.value = preferences.salaryMin || "";
       elements.salaryMaxInput.value = preferences.salaryMax || "";
       elements.detailExcludeInput.value = preferences.detailExclude || "";
@@ -15101,6 +15302,50 @@
       ].forEach((input) => {
         input.addEventListener("input", saveFilterPreferences);
       });
+
+      if (!vipActive) {
+        [
+          [excludeFilterCol, elements.excludeInput, "职位名排除"],
+          [companyIncludeCol, elements.companyIncludeInput, "公司包含词"],
+          [companyExcludeCol, elements.companyExcludeInput, "公司排除词"],
+          [tagIncludeCol, elements.tagIncludeInput, "标签包含词"],
+          [tagExcludeCol, elements.tagExcludeInput, "标签排除词"],
+          [
+            locationFilterCol,
+            elements.locationInput,
+            "目标地区与跨城市任务队列",
+          ],
+          [salaryMinCol, elements.salaryMinInput, "薪资下限"],
+          [salaryMaxCol, elements.salaryMaxInput, "薪资上限"],
+          [
+            officialExperienceCol,
+            elements.officialExperienceSelect,
+            "官方经验筛选",
+          ],
+          [
+            officialEducationCol,
+            elements.officialEducationSelect,
+            "官方学历筛选",
+          ],
+          [detailExcludeCol, elements.detailExcludeInput, "详情排除词"],
+        ].forEach(([field, control, name]) => {
+          markVipLockedField(field, control, name);
+        });
+        [
+          resumeSwitch.wrap,
+          onlineFirstSwitch.wrap,
+          matchSortSwitch.wrap,
+        ].forEach((wrap) => {
+          wrap.classList.add("is-vip-locked");
+          const textEl = wrap.querySelector(".bhp-option-switch-text");
+          if (textEl && !textEl.querySelector(".bhp-vip-tag")) {
+            const tag = document.createElement("span");
+            tag.className = "bhp-vip-tag";
+            tag.textContent = "VIP";
+            textEl.appendChild(tag);
+          }
+        });
+      }
 
       const grid = document.createElement("div");
       grid.className = "bhp-filter-grid";
@@ -17240,7 +17485,7 @@
       id: "auto-reply-mode",
       title: "AI 回复模式",
       description: "开启后使用你在「聊天设置」中配置的 AI 接口自动回复 HR 消息",
-      value: settings.autoReply,
+      value: isVipActive() && settings.autoReply,
       requiresActivation: true,
       onChange: (checked) => {
         settings.autoReply = checked;
@@ -17273,7 +17518,8 @@
       title: "关键消息自动转人工接管",
       description:
         "HR 提到面试/到岗/联系方式/录用/薪资等关键内容，或 AI 判断有约面试意向时，自动标记人工接管、暂停该会话的自动回复，并发送提醒；关闭后仍会提醒，但继续由 AI 自动回复",
-      value: settings.autoTakeoverOnKeyMessage !== false,
+      value: isVipActive() && settings.autoTakeoverOnKeyMessage !== false,
+      requiresActivation: true,
       onChange: (checked) => {
         settings.autoTakeoverOnKeyMessage = checked;
       },
@@ -17695,11 +17941,31 @@
     });
 
     statusHeader.addEventListener("click", () => {
-      if (!state.activation.isActivated) {
-        showNotification("请激活解锁投递筛选功能", "error");
+      if (!isVipActive()) {
+        showActivationDialog();
         return;
       }
-      statusSelect.classList.toggle("open");
+      const willOpen = !statusSelect.classList.contains("open");
+      statusSelect.classList.toggle("open", willOpen);
+      const settingEl = statusSelect.closest(".setting-item");
+      if (settingEl) {
+        settingEl.classList.toggle("is-dropdown-open", willOpen);
+      }
+      statusSelect.classList.remove("open-up");
+      if (willOpen) {
+        const headerRect = statusHeader.getBoundingClientRect();
+        const scrollPanel = statusSelect.closest(".bhp-tab-panel");
+        const panelRect = scrollPanel
+          ? scrollPanel.getBoundingClientRect()
+          : { bottom: window.innerHeight };
+        const optionsHeight = Math.min(
+          244,
+          statusOptions.scrollHeight + 20
+        );
+        if (panelRect.bottom - headerRect.bottom < optionsHeight + 16) {
+          statusSelect.classList.add("open-up");
+        }
+      }
     });
 
     statusClear.addEventListener("click", (e) => {
@@ -17711,6 +17977,9 @@
     document.addEventListener("click", (e) => {
       if (!statusSelect.contains(e.target)) {
         statusSelect.classList.remove("open");
+        statusSelect.classList.remove("open-up");
+        const settingEl = statusSelect.closest(".setting-item");
+        if (settingEl) settingEl.classList.remove("is-dropdown-open");
       }
     });
 
@@ -17858,8 +18127,8 @@
       title: "投递完成后自动关机",
       description:
         "任务队列全部完成或达到每日上限后，通过本机关机助手自动关闭电脑；需先运行关机助手并填写下方令牌",
-      value: !!settings.autoShutdownEnabled,
-      requiresActivation: false,
+      value: isVipActive() && !!settings.autoShutdownEnabled,
+      requiresActivation: true,
       onChange: (checked) => {
         settings.autoShutdownEnabled = checked;
       },
@@ -17944,8 +18213,8 @@
       title: "多日未读自动跟进",
       description:
         "投递后超过设定天数仍无回复（未读 / 已读不回）时，在聊天页或「我的沟通」中打开该会话后自动发送一次跟进消息；可在下方设置间隔天数与话术",
-      value: settings.autoFollowUpEnabled !== false,
-      requiresActivation: false,
+      value: isVipActive() && settings.autoFollowUpEnabled !== false,
+      requiresActivation: true,
       onChange: (checked) => {
         settings.autoFollowUpEnabled = checked;
       },
@@ -18033,6 +18302,35 @@
       followUpMessageSetting
     );
 
+    if (!isVipActive()) {
+      [
+        [autoReplySetting, "AI 回复模式"],
+        [autoTakeoverSetting, "关键消息自动转人工接管"],
+        [autoSendResumeSetting, "自动发送附件简历"],
+        [autoResumeMentionSetting, "HR 提到简历时自动发送"],
+        [dedupeCompaniesSetting, "避免重复投递同一公司"],
+        [excludeHeadhuntersSetting, "投递时排除猎头"],
+        [imageResumeSetting, "发送图片简历"],
+        [recruiterStatusSetting, "投递招聘者状态筛选"],
+        [activeHoursSetting, "运行时段"],
+        [dailyStartSetting, "每日开始投递时间"],
+        [deliveryWeekdaysSetting, "投递工作日"],
+        [autoShutdownSetting, "投递完成后自动关机"],
+        [autoShutdownDelaySetting, "关机倒计时"],
+        [shutdownTokenSetting, "关机助手令牌"],
+        [followUpEnabledSetting, "多日未读自动跟进"],
+        [followUpDaysSetting, "跟进间隔"],
+        [followUpMaxSetting, "每日跟进上限"],
+        [followUpMessageSetting, "跟进话术"],
+      ].forEach(([el, name]) => markVipLockedSetting(el, name));
+      if (!analyticsTab.querySelector(".bhp-vip-tag")) {
+        const analyticsVipTag = document.createElement("span");
+        analyticsVipTag.className = "bhp-vip-tag";
+        analyticsVipTag.textContent = "VIP";
+        analyticsTab.appendChild(analyticsVipTag);
+      }
+    }
+
     aiTab.addEventListener("click", () => {
       setActiveTab(aiTab, aiSettingsPanel);
     });
@@ -18088,9 +18386,21 @@
   function showSettingsDialog() {
     ActivationManager.refreshActivation();
     let dialog = document.getElementById("boss-settings-dialog");
+    const vipState = isVipActive() ? "1" : "0";
+    if (dialog && dialog.dataset.vipState !== vipState) {
+      dialog.remove();
+      dialog = null;
+    }
     if (!dialog) {
       dialog = createSettingsDialog();
+      dialog.dataset.vipState = vipState;
       document.body.appendChild(dialog);
+    }
+    const statusSelectEl = dialog.querySelector("#recruiter-status-select");
+    if (statusSelectEl) {
+      statusSelectEl.classList.remove("open", "open-up");
+      const settingEl = statusSelectEl.closest(".setting-item");
+      if (settingEl) settingEl.classList.remove("is-dropdown-open");
     }
 
     openDialog(dialog);
@@ -22001,7 +22311,7 @@
       const daysRaw = parseInt(settings.followUpDays, 10);
       const maxRaw = parseInt(settings.followUpMaxPerDay, 10);
       return {
-        enabled: settings.autoFollowUpEnabled !== false,
+        enabled: isVipActive() && settings.autoFollowUpEnabled !== false,
         days: Number.isFinite(daysRaw) && daysRaw >= 1 ? Math.min(30, daysRaw) : 3,
         message: String(settings.followUpMessage || "").trim() || this.defaultMessage,
         maxPerDay: Number.isFinite(maxRaw) && maxRaw >= 0 ? Math.min(200, maxRaw) : 20,
@@ -23505,8 +23815,8 @@
           const officialResult = OfficialFilter.matchCard(
             null,
             { jobLabels: meta.tags },
-            settings.officialExperience,
-            settings.officialEducation
+            isVipActive() ? settings.officialExperience : "不限",
+            isVipActive() ? settings.officialEducation : "不限"
           );
           if (!officialResult.match) {
             skip(officialResult.reason);
@@ -23818,7 +24128,7 @@
       }
 
       if (this.currentMonitoredHR === hrKey && this.messageObserver) {
-        if (settings.autoReply && state.isRunning && !this.processingMessage) {
+        if (isVipActive() && settings.autoReply && state.isRunning && !this.processingMessage) {
           this.handleNewMessage(hrKey).catch((error) => {
             this.log(`处理消息出错: ${error.message}`);
           });
@@ -23835,6 +24145,7 @@
       }
 
       if (
+        isVipActive() &&
         settings.communicationIncludeKeywords &&
         settings.communicationIncludeKeywords.trim()
       ) {
@@ -23869,7 +24180,7 @@
 
       await this.setupMessageObserver(hrKey);
 
-      if (settings.autoReply && state.isRunning) {
+      if (isVipActive() && settings.autoReply && state.isRunning) {
         this.handleNewMessage(hrKey, {
           immediate: true,
           allowTrailingSelf: allowReplyAfterIntro,
@@ -24217,7 +24528,7 @@
               sound: true,
             }
           );
-          if (settings.autoTakeoverOnKeyMessage !== false && hrKey) {
+          if (isVipActive() && settings.autoTakeoverOnKeyMessage !== false && hrKey) {
             TakeoverManager.noteKeyMessage(hrKey, {
               ...meta,
               hrKey,
@@ -24252,7 +24563,7 @@
         }
 
         // 3) AI 结构化判断并回复
-        if (settings.autoReply) {
+        if (isVipActive() && settings.autoReply) {
           await this.aiReply(cleanedMessage, meta);
         }
 
@@ -24265,6 +24576,7 @@
 
         // 处理期间如果又收到新消息，补一次检查，避免连续消息被漏掉
         if (
+          isVipActive() &&
           state.isRunning &&
           settings.autoReply &&
           !(hrKey && ApplicationStore.isConversationEnded(hrKey))
@@ -24743,7 +25055,7 @@
               sound: true,
             }
           );
-          if (settings.autoTakeoverOnKeyMessage !== false && hrKey) {
+          if (isVipActive() && settings.autoTakeoverOnKeyMessage !== false && hrKey) {
             TakeoverManager.noteKeyMessage(hrKey, {
               company,
               hrName,
@@ -25633,44 +25945,61 @@
       nextRest: 6 + Math.floor(Math.random() * 6),
     };
 
+    const vipActive = isVipActive();
     state.includeKeywords = splitKeywords(elements.includeInput?.value);
-    state.excludeKeywords = splitKeywords(elements.excludeInput?.value);
-    state.detailExcludeKeywords = splitKeywords(
-      elements.detailExcludeInput?.value
-    );
-    state.companyIncludeKeywords = splitKeywords(
-      elements.companyIncludeInput?.value
-    );
-    state.companyExcludeKeywords = splitKeywords(
-      elements.companyExcludeInput?.value
-    );
-    state.tagIncludeKeywords = splitKeywords(elements.tagIncludeInput?.value);
-    state.tagExcludeKeywords = splitKeywords(elements.tagExcludeInput?.value);
-    state.locationKeywords = splitKeywords(elements.locationInput?.value);
-    state.locationOrderEnabled = elements.locationOrderInput
-      ? !!elements.locationOrderInput.checked
-      : state.locationOrderEnabled !== false;
-    state.resumeEnabled = elements.resumeEnabledInput
-      ? !!elements.resumeEnabledInput.checked
-      : state.resumeEnabled !== false;
-    state.onlineFirst = elements.onlineFirstInput
-      ? !!elements.onlineFirstInput.checked
-      : state.onlineFirst !== false;
-    state.matchSortEnabled = elements.matchSortInput
-      ? !!elements.matchSortInput.checked
-      : state.matchSortEnabled !== false;
-    state.salaryMin = parseSalaryInput(elements.salaryMinInput?.value);
-    state.salaryMax = parseSalaryInput(elements.salaryMaxInput?.value);
+    if (vipActive) {
+      state.excludeKeywords = splitKeywords(elements.excludeInput?.value);
+      state.detailExcludeKeywords = splitKeywords(
+        elements.detailExcludeInput?.value
+      );
+      state.companyIncludeKeywords = splitKeywords(
+        elements.companyIncludeInput?.value
+      );
+      state.companyExcludeKeywords = splitKeywords(
+        elements.companyExcludeInput?.value
+      );
+      state.tagIncludeKeywords = splitKeywords(elements.tagIncludeInput?.value);
+      state.tagExcludeKeywords = splitKeywords(elements.tagExcludeInput?.value);
+      state.locationKeywords = splitKeywords(elements.locationInput?.value);
+      state.locationOrderEnabled = elements.locationOrderInput
+        ? !!elements.locationOrderInput.checked
+        : state.locationOrderEnabled !== false;
+      state.resumeEnabled = elements.resumeEnabledInput
+        ? !!elements.resumeEnabledInput.checked
+        : state.resumeEnabled !== false;
+      state.onlineFirst = elements.onlineFirstInput
+        ? !!elements.onlineFirstInput.checked
+        : state.onlineFirst !== false;
+      state.matchSortEnabled = elements.matchSortInput
+        ? !!elements.matchSortInput.checked
+        : state.matchSortEnabled !== false;
+      state.salaryMin = parseSalaryInput(elements.salaryMinInput?.value);
+      state.salaryMax = parseSalaryInput(elements.salaryMaxInput?.value);
 
-    if (
-      state.salaryMin != null &&
-      state.salaryMax != null &&
-      state.salaryMin > state.salaryMax
-    ) {
-      [state.salaryMin, state.salaryMax] = [
-        state.salaryMax,
-        state.salaryMin,
-      ];
+      if (
+        state.salaryMin != null &&
+        state.salaryMax != null &&
+        state.salaryMin > state.salaryMax
+      ) {
+        [state.salaryMin, state.salaryMax] = [
+          state.salaryMax,
+          state.salaryMin,
+        ];
+      }
+    } else {
+      state.excludeKeywords = [];
+      state.detailExcludeKeywords = [];
+      state.companyIncludeKeywords = [];
+      state.companyExcludeKeywords = [];
+      state.tagIncludeKeywords = [];
+      state.tagExcludeKeywords = [];
+      state.locationKeywords = [];
+      state.locationOrderEnabled = false;
+      state.resumeEnabled = false;
+      state.onlineFirst = false;
+      state.matchSortEnabled = false;
+      state.salaryMin = null;
+      state.salaryMax = null;
     }
 
     saveFilterPreferences();
@@ -25791,8 +26120,10 @@
       `今日投递：${dailyLog}，随机延迟：${randomDelayLog}，接口缓存：${APIInterceptor.getCacheSize()} 个岗位`
     );
     Core.log(
-      `官方筛选：经验【${settings.officialExperience || "不限"}】，学历【${
-        settings.officialEducation || "不限"
+      `官方筛选：经验【${
+        isVipActive() ? settings.officialExperience || "不限" : "不限"
+      }】，学历【${
+        isVipActive() ? settings.officialEducation || "不限" : "不限"
       }】；公司去重：${
         state.activation.isActivated && settings.dedupeCompanies
           ? "开启"
@@ -25862,7 +26193,7 @@
     const startTime = new Date();
     Core.log(`开始智能聊天，时间：${startTime.toLocaleTimeString()}`);
 
-    if (settings.autoReply) {
+    if (isVipActive() && settings.autoReply) {
       const chatConfig = AIService.getConfig();
       if (!state.activation.isActivated) {
         Core.log("提示：AI 回复为 VIP 功能，当前未激活，仅执行基础聊天流程");
@@ -26000,6 +26331,11 @@
   };
 
   const RELEASE_NOTES = {
+    "1.7.19": [
+      "修复：投递招聘者状态（多选）下拉选项被下方设置项遮挡、无法完整显示和选择的问题",
+      "修复：自定义下拉菜单在设置面板底部空间不足时未自动向上展开的问题",
+      "修复：设置弹窗重新打开时投递招聘者状态下拉菜单未自动收起的问题"
+    ],
     "1.7.18": [
       "修复：自动跟进点击发送时误点上传图片按钮、弹出系统文件选择框且消息未发出的问题",
       "新增：自动跟进支持自动查找并逐个打开待跟进会话，发送后自动切换到下一个（自动滚动会话列表）",
@@ -27181,7 +27517,7 @@
     if (!panel) return;
     panel.innerHTML = "";
 
-    if (!state.activation.isActivated) {
+    if (!isVipActive()) {
       const lock = document.createElement("div");
       lock.className = "bhp-analytics-lock";
       const icon = document.createElement("div");
@@ -27448,7 +27784,7 @@
 
     const autoReplyInput = document.getElementById("toggle-auto-reply-mode");
     if (autoReplyInput) {
-      autoReplyInput.checked = settings.autoReply;
+      autoReplyInput.checked = isVipActive() && settings.autoReply;
     }
 
     const desktopNotifyInput = document.getElementById("toggle-desktop-notify");
@@ -27460,7 +27796,8 @@
       "toggle-auto-takeover-key-message"
     );
     if (autoTakeoverInput) {
-      autoTakeoverInput.checked = settings.autoTakeoverOnKeyMessage !== false;
+      autoTakeoverInput.checked =
+        isVipActive() && settings.autoTakeoverOnKeyMessage !== false;
     }
 
     const autoSendResumeInput = document.getElementById("toggle-auto-send-resume");
@@ -27556,7 +27893,8 @@
 
     const autoShutdownInputEl = document.getElementById("toggle-auto-shutdown-enabled");
     if (autoShutdownInputEl) {
-      autoShutdownInputEl.checked = !!settings.autoShutdownEnabled;
+      autoShutdownInputEl.checked =
+        isVipActive() && !!settings.autoShutdownEnabled;
     }
 
     const autoShutdownDelayInputEl = document.getElementById("auto-shutdown-delay");
